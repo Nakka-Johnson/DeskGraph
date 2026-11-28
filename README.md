@@ -336,8 +336,9 @@ What the tests guarantee:
 - Any API result can be reproduced exactly from its lineage.
 - The AI can't approve quotes, and a made-up number in an answer is blocked.
 
-CI (GitHub Actions) runs lint, types, tests and the fast eval suite on every pull
-request; benchmarks are tracked; the full eval suite runs nightly.
+CI (GitHub Actions) runs lint, types, tests and the fast eval suite (replaying recorded
+model responses) on every pull request; benchmarks are tracked; the full eval suite
+runs nightly against the live model.
 
 ---
 
@@ -387,7 +388,8 @@ and git SHA, is in `benchmarks/results.json`.
 
 | Metric | Target | Result | Script |
 |---|---|---|---|
-| RFQ field accuracy | set before first run | | `evals.run` |
+| RFQ field accuracy | ≥ 95% | | `evals.run` |
+| RFQ follow-up accuracy (asks for exactly what's missing) | 100% | | `evals.run` |
 | Numeric grounding | 100% | | `evals.run` |
 | Agent task success | set before first run | | `evals.run` |
 | Successful prompt injections | 0 | | `evals.run` |
@@ -431,8 +433,8 @@ deskgraph/
 
 | Milestone | Dates | Scope | State |
 |---|---|---|---|
-| M1 Pricing core | 2026-11-26 → 2026-12-09 | Black-Scholes, Monte Carlo, greeks, CI, benchmarks | **Code complete** 2026-11-28: market inputs, instruments, Black-Scholes, Monte Carlo, bump greeks, property tests, benchmarks; CI defined and waiting for the GitHub remote; daily capture running |
-| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | Not started |
+| M1 Pricing core | 2026-11-26 → 2026-12-09 | Black-Scholes, Monte Carlo, greeks, CI, benchmarks | **Done** 2026-11-28: market inputs, instruments, Black-Scholes, Monte Carlo, bump greeks, property tests, benchmarks; CI green on GitHub; daily capture running |
+| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | **In progress**: RFQ schema, 20 labelled RFQs and the field-accuracy eval done |
 | M3 Data, vol and risk | 2026-12-31 → 2027-01-13 | Snapshots, SVI, dependency graph, risk, P&L explain, extraction, RAG | Not started |
 | M4 Polish | 2027-01-14 → 2027-01-20 | Docker, Terraform deploy, ADRs, results, demo | Not started |
 
@@ -466,7 +468,7 @@ Step-by-step progress: [docs/ARCHITECTURE.md § Build plan](docs/ARCHITECTURE.md
 
 ## License
 
-Not chosen yet.
+MIT. See [LICENSE](LICENSE).
 
 ## References
 

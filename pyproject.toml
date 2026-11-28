@@ -6,9 +6,12 @@ readme = "README.md"
 authors = [
     { name = "Nakka Johnson", email = "sgnjohn1@liverpool.ac.uk" }
 ]
+license = "MIT"
+license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
+    "pydantic>=2.14.4",
     "scipy>=1.18.1",
 ]
 
@@ -31,7 +34,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["src", "tests"]
+src = ["src", "."]  # top-level tests, evals and benchmarks are first-party too
 
 [tool.ruff.lint]
 select = [
@@ -54,7 +57,8 @@ allowed-confusables = ["σ", "ρ", "ν", "×", "−", "–"]
 [tool.mypy]
 python_version = "3.12"
 strict = true
-files = ["src", "tests", "benchmarks"]
+files = ["src", "tests", "benchmarks", "evals"]
+plugins = ["pydantic.mypy"]
 warn_unreachable = true
 enable_error_code = ["ignore-without-code", "redundant-expr", "truthy-bool"]
 
@@ -67,3 +71,8 @@ addopts = ["-ra", "--strict-markers", "--strict-config"]
 xfail_strict = true
 # Numerical warnings (overflow, invalid value) are bugs in pricing code: fail on them.
 filterwarnings = ["error"]
+
+[tool.pydantic-mypy]
+init_forbid_extra = true
+init_typed = true
+warn_required_dynamic_aliases = true

@@ -270,7 +270,7 @@ $$
 | `agent_tasks.jsonl` | 50 tasks with expected tool calls and numbers | Task success, numeric grounding (must be 100%) |
 | `injection_cases/` | 30 documents with planted instructions | Successful injections (must be 0) |
 
-- A fast subset runs on every pull request and blocks the merge on a drop above 2%; the full suite runs nightly.
+- A fast subset runs on every pull request, replaying recorded model responses, and blocks the merge when 2 or more cases newly fail; the full suite runs nightly against the live model (ARCHITECTURE D-25).
 - Results go to `evals/results/*.json` and a table in the README, with p95 latency and cost per query from Langfuse.
 
 **Design questions:** how the labelled sets were built, and why the LLM judge is checked against human labels.

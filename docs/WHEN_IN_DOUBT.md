@@ -133,6 +133,7 @@ code, in one change.
 | Time | Year fractions in M1. When dates arrive: ACT/365 for pricing |
 | Monte Carlo time step | Daily = 1/252 of a year (trading days) |
 | Vanilla and barrier strikes and barrier levels | Absolute prices (e.g. strike 720.0) |
+| RFQ coupon | Per annum as a decimal (`coupon_pa`); 2% quarterly is 0.08; divided by observations per year for the core coupon (P-22) |
 | Autocallable levels (autocall, knock-in) | Fractions of initial spot S₀ (e.g. 1.0, 0.6); S₀ = `initial_spot`, or spot at pricing when None (D-21) |
 | Vanilla price | Per one unit of underlying |
 | Autocallable price | Per unit notional (1.0 = par) |

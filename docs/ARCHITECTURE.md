@@ -128,13 +128,13 @@ never imports `data/`.
 | `api/quotes.py` | Quote lifecycle, idempotency, audit | `QuoteService` | M2 |
 | `ai/mcp_server.py` | MCP tools over the API | 7 tools (see §8) | M2 (3 tools), M3 (rest) |
 | `ai/harness.py` | Agent loop with limits and tracing | `run_agent(task, role) -> FinalAnswer` | M2 |
-| `ai/rfq.py` | RFQ schema, parser, rules, follow-ups | `RFQ`, `parse_rfq(text) -> RFQ \| FollowUp` | M2 |
+| `ai/rfq.py` | RFQ schema, parser, rules, follow-ups | `RFQ`, `missing_fields(rfq)`, `required_fields(product)` (step 1); `parse_rfq(text) -> RFQ \| FollowUp` (step 2) | M2 |
 | `ai/guardrails.py` | Number check, PII mask, injection screen, allow-list | `check_numbers(...)`, `mask_pii(...)`, `screen_chunk(...)` | M2 |
 | `ai/chat.py` | CLI chat for a chosen role | `python -m deskgraph.ai.chat --role sales` | M2 (Proposed, P-07) |
 | `ai/termsheets.py` | PDF to typed instrument with confidence | `extract(pdf_path) -> Extraction` | M3 |
 | `ai/rag/` | Chunking, BM25 + dense, RRF, reranker | `search(query, role) -> list[Chunk]` | M3 |
 | `scripts/capture_chain.py` | Daily raw chain capture (standalone) | `uv run scripts/capture_chain.py [TICKERS]` | Built |
-| `evals/` | Datasets and runner | `python -m evals.run --suite fast\|full` | M2 |
+| `evals/` | Datasets, scorers and runner | `python -m evals.run --suite fast\|full [--parser …]`; `evals/rfq.py`: `load_cases`, `score_case`, `evaluate` | M2 |
 | `benchmarks/` | Speed and accuracy benchmarks | `pytest benchmarks --benchmark-only` | M1 |
 
 ---
@@ -429,7 +429,7 @@ Model IDs are configuration (`DESKGRAPH_MODEL_SMALL`, `DESKGRAPH_MODEL_LARGE`,
 | mypy strict | Yes | Built |
 | pytest | Yes | Built |
 | benchmarks (`needs: check`, `continue-on-error`, uploads `results.json`) | No at first (noisy runners), threshold later (D-16) | Built |
-| fast eval suite | Yes, with the threshold rule in P-02 | M2 |
+| fast eval suite | Yes: replayed responses, block on 2+ newly failing cases (D-25) | M2 step 2 |
 | full eval suite | Nightly, reports only | M2 |
 
 ---
@@ -478,7 +478,7 @@ Eight weeks from 2026-11-26. Each milestone ends in a demo and measured results.
 
 ### M2 steps (planned)
 
-1. RFQ Pydantic model, 20 labelled RFQs, field-accuracy eval (before the parser).
+1. RFQ Pydantic model, 20 labelled RFQs, field-accuracy eval (before the parser). **Done** 2026-11-28.
 2. RFQ parser with structured output on Bedrock, business rules, follow-ups.
 3. FastAPI `POST /price`, `POST /quotes`, `POST /quotes/{id}/approve` with lineage, idempotency, audit log; Postgres via Compose.
 4. MCP server with `price_instrument`, `compute_greeks`, `create_quote`.
@@ -538,6 +538,11 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-20 | Barrier and daily knock-in monitoring includes today: a level spot has already crossed counts as hit (was P-20) | Matches the contract: monitoring starts on the trade date | Monitoring from the first step only | Agreed, 2026-11-28 |
 | D-21 | `Autocallable.initial_spot` is optional (None = struck today); bump greeks pin it to today's spot before bumping. Past path state of seasoned notes waits for M3 (P-19) | Without a fixed S₀ the levels move with spot and delta is exactly zero | Required `initial_spot`; full seasoning (knock-in flag, aging) in M1 | Agreed, 2026-11-28 |
 | D-22 | Every bump greek is returned with its standard error, computed per sample on common random numbers; core never hides or flags a value, the API and AI layers decide what is too noisy to show (was P-05) | Honest numbers with their uncertainty; one rule for all products | Dropping or flagging gamma for exotics in core | Agreed, 2026-11-28 |
+| D-23 | Pydantic v2 as a runtime dependency for the `ai/` and `api/` schemas; `core/` stays on frozen dataclasses | The SPEC names it for RFQ and MCP validation; FastAPI needs it; JSON schemas for structured model output come free | Frozen dataclasses everywhere | Agreed, 2026-11-28 |
+| D-24 | MIT license (was P-15) | The repo is public; permissive and short | Apache-2.0; no license (all rights reserved) | Agreed, 2026-11-28 |
+| D-25 | Eval gate: pull requests replay recorded model responses and block when 2 or more cases newly fail; the live model runs nightly and only reports (was P-02) | A percentage drop is finer than a 20–40 case suite resolves, and live output varies run to run; replay is deterministic, free and needs no network | Live model on every PR with a 2% threshold | Agreed, 2026-11-28 |
+| D-26 | RFQ targets: field accuracy >= 95%, follow-up accuracy 100% (incomplete requests ask exactly for what's missing, complete ones ask nothing; a guessed field counts as wrong) | Set before the first measurement (P-13); a guess is worse than a question | 90% fields; setting the target after a baseline | Agreed, 2026-11-28 |
+| D-27 | Public GitHub repo with CI on every push and pull request (was P-16) | M1's exit criterion is tests and benchmarks in CI; first green run 2026-11-28 | Private repo | Agreed, 2026-11-28 |
 
 ---
 
@@ -545,7 +550,6 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 
 | ID | Question | Recommendation | Decide by |
 |---|---|---|---|
-| P-02 | Eval gate: "block on a drop above 2%" is finer than a small fast suite can measure, and LLM output varies run to run | Threshold in number of cases (e.g. block on 2+ newly failing cases); replay recorded model responses on PRs; live run nightly | M2 step 1 |
 | P-03 | "Unexplained under 5%" is unstable when total P&L is near zero | Measure unexplained against gross P&L (sum of absolute explained terms), and report the absolute amount too | M3 step 5 |
 | P-04 | Number check would block numbers the user typed | Allow tool outputs, retrieved chunks and the user's own request; tolerate formatting and stated rounding | M2 step 5 |
 | P-06 | Self-hosted Langfuse v3 needs ClickHouse, Redis and blob storage | Use Langfuse Cloud free tier; keep a self-host profile optional | M2 step 5 |
@@ -555,12 +559,11 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | P-10 | Quote lifecycle | States as in §5.5; expiry at end of day | M2 step 3 |
 | P-11 | AWS cost | Deploy for the demo, record it, `terraform destroy` | M4 step 1 |
 | P-12 | Labelling load (50–100 KIDs, 50 answers, 200 RFQs, 100 RAG questions) | Start with 30 KIDs and grow if time allows; build RFQ set in steps of 20 | M2 step 1 |
-| P-13 | Targets for metrics without one in the SPEC (RFQ accuracy, task success, recall@10, extraction accuracy, p95 latency, cost per query) | Set each target before its first measurement and record it here | Before each first measurement |
+| P-13 | Targets for metrics without one in the SPEC (RFQ accuracy, task success, recall@10, extraction accuracy, p95 latency, cost per query) | Set each target before its first measurement and record it here (RFQ targets set: D-26) | Before each first measurement |
 | P-14 | Bedrock model IDs for small and large models | Choose at the start of M2 from what's available in the account's region | M2 step 2 |
-| P-15 | License | Choose before making the repo public (MIT is a common default for open-source code) | Before going public |
-| P-16 | GitHub remote | Create the repo and push so CI runs | Now |
 | P-17 | Database migrations | Plain ordered SQL files, no migration library until needed | M2 step 3 |
 | P-19 | Past path state of seasoned autocallables: an earlier knock-in and observation dates already passed | Add a `knocked_in` flag and drop past observations when P&L explain ages positions between snapshots | M3 (P&L explain) |
+| P-22 | RFQ conventions | Coupon stored per annum (a per-period quote is multiplied up); strikes and levels as fractions of spot; knock-in monitoring defaults to at maturity when unstated and the default is shown to the user; barrier type must be stated (in or out is never inferred from the level). Built this way in M2 step 1; confirm | Now |
 | P-21 | Bump sizes near limits: the time bump shrinks to half the time to the first date ahead (expiry or first observation) and the vol bump to half the vol, so no date moves into the past and vol stays positive | Built this way in M1 step 5; confirm | Now |
 
 When a proposal is confirmed, move it to the decision log with the date.
