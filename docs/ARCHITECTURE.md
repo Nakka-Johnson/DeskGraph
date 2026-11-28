@@ -127,8 +127,9 @@ never imports `data/`.
 | `api/lineage.py` | Lineage model and stamping | `Lineage` | M2 |
 | `api/quotes.py` | Quote lifecycle, idempotency, audit | `QuoteService` | M2 |
 | `ai/mcp_server.py` | MCP tools over the API | 7 tools (see §8) | M2 (3 tools), M3 (rest) |
+| `ai/models.py` | Model routing and structured output on Bedrock | `ModelConfig.from_env()`, `StructuredModel` protocol, `BedrockModel(model_id, client).extract(system, text, schema)` | M2 |
 | `ai/harness.py` | Agent loop with limits and tracing | `run_agent(task, role) -> FinalAnswer` | M2 |
-| `ai/rfq.py` | RFQ schema, parser, rules, follow-ups | `RFQ`, `missing_fields(rfq)`, `required_fields(product)` (step 1); `parse_rfq(text) -> RFQ \| FollowUp` (step 2) | M2 |
+| `ai/rfq.py` | RFQ schema, parser, rules, follow-ups | `RFQ`, `missing_fields(rfq)`, `required_fields(product)` (step 1); `SYSTEM_PROMPT`, `extract_rfq(text, model)`, `check_rules(rfq)`, `parse_rfq(text, model) -> RFQ \| FollowUp` (step 2) | M2 |
 | `ai/guardrails.py` | Number check, PII mask, injection screen, allow-list | `check_numbers(...)`, `mask_pii(...)`, `screen_chunk(...)` | M2 |
 | `ai/chat.py` | CLI chat for a chosen role | `python -m deskgraph.ai.chat --role sales` | M2 (Proposed, P-07) |
 | `ai/termsheets.py` | PDF to typed instrument with confidence | `extract(pdf_path) -> Extraction` | M3 |
@@ -377,16 +378,18 @@ final answer ──► number check ──► typed schema ──► user
 user's own request (so "60% knock-in" isn't blocked), with matching that tolerates
 formatting and stated rounding.
 
-### 8.4 Model routing (Agreed in principle, SPEC; model IDs Open)
+### 8.4 Model routing (Agreed: D-28, D-29)
 
 | Job | Model | Why |
 |---|---|---|
-| RFQ parsing, term-sheet extraction | Small Bedrock model | Structured output, high volume, low cost |
-| Agent reasoning and answers | Larger Bedrock model | Multi-step planning over tools |
+| RFQ parsing, term-sheet extraction | `anthropic.claude-haiku-5-5`, low effort | Structured output, high volume, low cost |
+| Agent reasoning and answers | `anthropic.claude-opus-5-5` | Multi-step planning over tools |
 | Comparison and offline runs | Local model via Ollama | Shows the trade-off when data can't leave the machine |
 
 Model IDs are configuration (`DESKGRAPH_MODEL_SMALL`, `DESKGRAPH_MODEL_LARGE`,
-`DESKGRAPH_MODEL_LOCAL`), chosen at the start of M2.
+`DESKGRAPH_MODEL_LOCAL`); the defaults above apply when they are unset. Calls go
+through `anthropic[bedrock]` (`AnthropicBedrockMantle`); the region comes from
+`AWS_REGION` or the AWS profile.
 
 ---
 
@@ -479,7 +482,7 @@ Eight weeks from 2026-11-26. Each milestone ends in a demo and measured results.
 ### M2 steps (planned)
 
 1. RFQ Pydantic model, 20 labelled RFQs, field-accuracy eval (before the parser). **Done** 2026-11-28.
-2. RFQ parser with structured output on Bedrock, business rules, follow-ups.
+2. RFQ parser with structured output on Bedrock, business rules, follow-ups. **Built** 2026-11-28 (tests use a fake model); first live run, recordings, baseline and the CI replay gate wait on valid AWS credentials.
 3. FastAPI `POST /price`, `POST /quotes`, `POST /quotes/{id}/approve` with lineage, idempotency, audit log; Postgres via Compose.
 4. MCP server with `price_instrument`, `compute_greeks`, `create_quote`.
 5. Harness with limits, typed final answer, Langfuse; number-check guardrail with a test that blocks a made-up number.
@@ -543,6 +546,8 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-25 | Eval gate: pull requests replay recorded model responses and block when 2 or more cases newly fail; the live model runs nightly and only reports (was P-02) | A percentage drop is finer than a 20–40 case suite resolves, and live output varies run to run; replay is deterministic, free and needs no network | Live model on every PR with a 2% threshold | Agreed, 2026-11-28 |
 | D-26 | RFQ targets: field accuracy >= 95%, follow-up accuracy 100% (incomplete requests ask exactly for what's missing, complete ones ask nothing; a guessed field counts as wrong) | Set before the first measurement (P-13); a guess is worse than a question | 90% fields; setting the target after a baseline | Agreed, 2026-11-28 |
 | D-27 | Public GitHub repo with CI on every push and pull request (was P-16) | M1's exit criterion is tests and benchmarks in CI; first green run 2026-11-28 | Private repo | Agreed, 2026-11-28 |
+| D-28 | Official Anthropic SDK with the Bedrock extra (`anthropic[bedrock]`, `AnthropicBedrockMantle`) for model calls; structured output through `messages.parse` into the Pydantic schema | Typed responses and validation in one step; tool use for the harness; same Messages API as first-party | boto3 Converse (no Pydantic parsing, fewer Claude features) | Agreed, 2026-11-28 |
+| D-29 | Models: `anthropic.claude-haiku-5-5` (small: parsing and extraction, low effort) and `anthropic.claude-opus-5-5` (large: agent reasoning); overridable by environment (was P-14) | The SPEC's small/large split on the current generation; extraction needs reading, not deep reasoning | Sonnet 5.5 for parsing; one model for both | Agreed, 2026-11-28 |
 
 ---
 
@@ -560,10 +565,9 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | P-11 | AWS cost | Deploy for the demo, record it, `terraform destroy` | M4 step 1 |
 | P-12 | Labelling load (50–100 KIDs, 50 answers, 200 RFQs, 100 RAG questions) | Start with 30 KIDs and grow if time allows; build RFQ set in steps of 20 | M2 step 1 |
 | P-13 | Targets for metrics without one in the SPEC (RFQ accuracy, task success, recall@10, extraction accuracy, p95 latency, cost per query) | Set each target before its first measurement and record it here (RFQ targets set: D-26) | Before each first measurement |
-| P-14 | Bedrock model IDs for small and large models | Choose at the start of M2 from what's available in the account's region | M2 step 2 |
 | P-17 | Database migrations | Plain ordered SQL files, no migration library until needed | M2 step 3 |
 | P-19 | Past path state of seasoned autocallables: an earlier knock-in and observation dates already passed | Add a `knocked_in` flag and drop past observations when P&L explain ages positions between snapshots | M3 (P&L explain) |
-| P-22 | RFQ conventions | Coupon stored per annum (a per-period quote is multiplied up); strikes and levels as fractions of spot; knock-in monitoring defaults to at maturity when unstated and the default is shown to the user; barrier type must be stated (in or out is never inferred from the level). Built this way in M2 step 1; confirm | Now |
+| P-22 | RFQ conventions | Coupon stored per annum (a per-period quote is multiplied up); strikes and levels as fractions of spot; knock-in monitoring defaults to at maturity when unstated and the default is shown to the user; barrier type must be stated (in or out is never inferred from the level); desk rules: a down barrier below 100% and an up barrier above it, and at least one observation date within the tenor (added in step 2). Built this way in M2 step 1; confirm | Now |
 | P-21 | Bump sizes near limits: the time bump shrinks to half the time to the first date ahead (expiry or first observation) and the vol bump to half the vol, so no date moves into the past and vol stays positive | Built this way in M1 step 5; confirm | Now |
 
 When a proposal is confirmed, move it to the decision log with the date.

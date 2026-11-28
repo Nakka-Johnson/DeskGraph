@@ -22,13 +22,14 @@ from collections.abc import Callable, Iterable, Sequence
 from pathlib import Path
 from typing import Literal, Self
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, computed_field, model_validator
 
 from deskgraph.ai.rfq import RFQ, missing_fields
 
 RFQ_CASES_PATH = Path(__file__).parent / "datasets" / "rfq_cases.jsonl"
 FIELD_ACCURACY_TARGET = 0.95
 FOLLOW_UP_TARGET = 1.0
+GATE_NEWLY_FAILING = 2  # a pull request is blocked at this many newly failing cases (D-25)
 _REL_TOL = 1e-9
 
 Parser = Callable[[str], RFQ]
@@ -62,6 +63,12 @@ class CaseScore(BaseModel):
     follow_up_correct: bool
     expected_missing: list[str]
     predicted_missing: list[str]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def passed(self) -> bool:
+        """Every scored field right and the follow-up right."""
+        return self.fields_correct == self.fields_scored and self.follow_up_correct
 
 
 class RFQReport(BaseModel):
@@ -127,6 +134,11 @@ def evaluate(cases: Sequence[RFQCase], parse: Parser) -> RFQReport:
         meets_targets=field_accuracy >= FIELD_ACCURACY_TARGET and follow_up >= FOLLOW_UP_TARGET,
         cases=scores,
     )
+
+
+def newly_failing(scores: Sequence[CaseScore], baseline_passing: set[str]) -> list[str]:
+    """Cases that passed in the baseline and fail now, sorted by id."""
+    return sorted(s.case_id for s in scores if s.case_id in baseline_passing and not s.passed)
 
 
 def oracle_parser(cases: Sequence[RFQCase]) -> Parser:

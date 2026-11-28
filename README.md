@@ -275,8 +275,8 @@ Set in `.env` locally (git-ignored; copy `.env.example`), or Secrets Manager on 
 | `DESKGRAPH_API_URL` | MCP server, chat | Where the API runs |
 | `DESKGRAPH_ROLE` | MCP server | Desk role for the session |
 | `AWS_REGION`, `AWS_PROFILE` | AI layer | Bedrock access |
-| `DESKGRAPH_MODEL_SMALL` | AI layer | Model for parsing and extraction |
-| `DESKGRAPH_MODEL_LARGE` | AI layer | Model for agent reasoning |
+| `DESKGRAPH_MODEL_SMALL` | AI layer | Model for parsing and extraction (default `anthropic.claude-haiku-5-5`) |
+| `DESKGRAPH_MODEL_LARGE` | AI layer | Model for agent reasoning (default `anthropic.claude-opus-5-5`) |
 | `OLLAMA_HOST`, `DESKGRAPH_MODEL_LOCAL` | AI layer | Local comparison model |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | AI layer | Tracing |
 | `FRED_API_KEY` | Data loaders | Rates from FRED |
@@ -434,7 +434,7 @@ deskgraph/
 | Milestone | Dates | Scope | State |
 |---|---|---|---|
 | M1 Pricing core | 2026-11-26 → 2026-12-09 | Black-Scholes, Monte Carlo, greeks, CI, benchmarks | **Done** 2026-11-28: market inputs, instruments, Black-Scholes, Monte Carlo, bump greeks, property tests, benchmarks; CI green on GitHub; daily capture running |
-| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | **In progress**: RFQ schema, 20 labelled RFQs and the field-accuracy eval done |
+| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | **In progress**: RFQ schema, 20 labelled RFQs, field-accuracy eval, RFQ parser on Bedrock with rules, follow-ups and replay done |
 | M3 Data, vol and risk | 2026-12-31 → 2027-01-13 | Snapshots, SVI, dependency graph, risk, P&L explain, extraction, RAG | Not started |
 | M4 Polish | 2027-01-14 → 2027-01-20 | Docker, Terraform deploy, ADRs, results, demo | Not started |
 
