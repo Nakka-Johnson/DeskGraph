@@ -4,15 +4,16 @@ Parsers:
 
 - ``replay`` (default): recorded model replies from ``evals/recordings/``; no
   network, deterministic, what pull requests run (decision D-25).
-- ``live``: Claude in Amazon Bedrock (``DESKGRAPH_MODEL_SMALL``, AWS credentials).
-  ``--record`` writes the replies for replay.
+- ``live``: Claude through the Claude API (``ANTHROPIC_API_KEY``), or Amazon
+  Bedrock with ``DESKGRAPH_PROVIDER=bedrock`` (D-34). ``--record`` writes the
+  replies for replay.
 - ``oracle``: returns the labels; checks the pipeline, not a model.
 
 Writes ``evals/results/rfq_<suite>_<parser>.json`` (dataset hash, model, targets,
 summary, every case). Exit code: with ``--gate BASELINE``, 1 when
 ``GATE_NEWLY_FAILING`` or more baseline-passing cases now fail; otherwise 1 when
 a target is missed. 2 when a recording is missing; 3 when a live model call fails
-(credentials, region, refusal).
+(key, credentials, refusal).
 """
 
 from __future__ import annotations
@@ -28,8 +29,9 @@ from pathlib import Path
 from anthropic import AnthropicError
 
 from deskgraph.ai.models import (
-    BedrockModel,
+    ClaudeModel,
     ModelConfig,
+    ModelConfigError,
     ModelOutputError,
     ModelRefusalError,
     StructuredModel,
@@ -68,6 +70,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     except MissingRecordingError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
+    except ModelConfigError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 3
     except (AnthropicError, ModelRefusalError, ModelOutputError) as exc:
         print(f"error: the model call failed: {exc}", file=sys.stderr)
         return 3
@@ -135,8 +140,7 @@ def _parser(args: argparse.Namespace, cases: Sequence[RFQCase]) -> tuple[str, Pa
     if args.parser == "replay":
         model = ReplayModel(path)
     else:
-        config = ModelConfig.from_env()
-        model = BedrockModel(args.model, config.bedrock_client())
+        model = ClaudeModel(args.model, ModelConfig.from_env().client())
         if args.record:
             model = RecordingModel(model, path)
     return model.model_id, lambda text: extract_rfq(text, model)

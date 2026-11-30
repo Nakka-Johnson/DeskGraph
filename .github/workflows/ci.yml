@@ -58,6 +58,11 @@ jobs:
       - name: Pytest
         run: uv run pytest
 
+      # Replays recorded model responses: no network, no API key (D-25).
+      # Blocks when 2 or more cases that pass in the baseline now fail.
+      - name: RFQ eval (replay, gated)
+        run: uv run python -m evals.run --suite fast --parser replay --gate evals/baselines/rfq_fast.json
+
   # Speed and accuracy benchmarks. They don't block merges yet (decision D-16):
   # shared runners give noisy timings. results.json is kept as a run artifact.
   benchmarks:

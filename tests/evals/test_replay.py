@@ -149,3 +149,12 @@ def test_gate_blocks_at_two_newly_failing_cases(
 
 def test_replay_without_recordings_exits_2(tmp_path: Path) -> None:
     assert run(tmp_path) == 2
+
+
+def test_live_run_without_an_api_key_exits_3_with_a_hint(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.delenv("DESKGRAPH_PROVIDER", raising=False)
+    assert main(["--parser", "live", "--out-dir", str(tmp_path)]) == 3
+    assert "ANTHROPIC_API_KEY" in capsys.readouterr().err

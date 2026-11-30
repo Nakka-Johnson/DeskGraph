@@ -94,7 +94,7 @@ def test_checker_flags_upward_and_sideways_imports(snippet: str, module: str) ->
         ("from deskgraph.core.market import MarketInputs", "deskgraph.api.app"),
         ("from deskgraph import __version__", "deskgraph.api.lineage"),
         ("import deskgraph", "deskgraph.ai.models"),
-        ("from deskgraph.ai.models import BedrockModel", "deskgraph.ai.rfq"),
+        ("from deskgraph.ai.models import ClaudeModel", "deskgraph.ai.rfq"),
         ("from . import schemas", "deskgraph.api.app"),
         ("from .market import MarketInputs", "deskgraph.core.monte_carlo"),
         ("import numpy as np", "deskgraph.core.monte_carlo"),

@@ -123,7 +123,7 @@ deskgraph/
 | Testing | pytest, Hypothesis, pytest-benchmark | Unit tests, property tests for pricing laws, tracked speed |
 | API | FastAPI | OpenAPI docs for free; async jobs |
 | Storage | PostgreSQL + pgvector, Parquet | Snapshots, audit log and embeddings in one database; raw chains as files |
-| LLMs | AWS Bedrock (Claude), plus one local model via Ollama | Managed frontier models for the main path; a local model shows the trade-off when data can't leave the machine |
+| LLMs | Claude through the Claude API (Amazon Bedrock optional, D-34), plus one local model via Ollama | Managed frontier models for the main path; a local model shows the trade-off when data can't leave the machine |
 | Agents | Own harness + official MCP Python SDK | A hand-written loop keeps control flow, retries and tracing explicit; MCP gives a standard tool interface |
 | Retrieval | rank-bm25, an embedding model, a cross-encoder reranker | Hybrid search catches exact identifiers that embeddings blur |
 | Observability | Langfuse, OpenTelemetry, JSON logs | Every LLM call and tool call traced with cost and latency |

@@ -1,0 +1,266 @@
+{
+  "eval": "rfq",
+  "suite": "fast",
+  "parser": "live",
+  "model": "claude-haiku-5-5",
+  "generated_at": "2026-11-30T11:58:35+00:00",
+  "git_sha": "0111581d5c106d515adfed1b252426286c1b5939",
+  "dataset": {
+    "file": "rfq_cases.jsonl",
+    "sha256": "sha256:53ea4b066bf5d17007b9b1a2c7bbf4dc2739d2ae032941d54cc6d8d09ed90276"
+  },
+  "targets": {
+    "field_accuracy": 0.95,
+    "follow_up_accuracy": 1.0
+  },
+  "summary": {
+    "n_cases": 20,
+    "fields_scored": 141,
+    "fields_correct": 140,
+    "field_accuracy": 0.9929078014184397,
+    "follow_up_accuracy": 0.95,
+    "missing_field_follow_up_accuracy": 0.875,
+    "meets_targets": false
+  },
+  "cases": [
+    {
+      "case_id": "rfq-001",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-002",
+      "fields_scored": 9,
+      "fields_correct": 9,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-003",
+      "fields_scored": 9,
+      "fields_correct": 9,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-004",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "coupon_pa",
+        "notional"
+      ],
+      "predicted_missing": [
+        "coupon_pa",
+        "notional"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-005",
+      "fields_scored": 9,
+      "fields_correct": 9,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-006",
+      "fields_scored": 7,
+      "fields_correct": 7,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "underlying"
+      ],
+      "predicted_missing": [
+        "underlying"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-007",
+      "fields_scored": 9,
+      "fields_correct": 9,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-008",
+      "fields_scored": 7,
+      "fields_correct": 6,
+      "wrong_fields": [
+        "notional"
+      ],
+      "follow_up_correct": false,
+      "expected_missing": [
+        "observation_frequency"
+      ],
+      "predicted_missing": [
+        "notional",
+        "observation_frequency"
+      ],
+      "passed": false
+    },
+    {
+      "case_id": "rfq-009",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-010",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-011",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-012",
+      "fields_scored": 7,
+      "fields_correct": 7,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "barrier_pct"
+      ],
+      "predicted_missing": [
+        "barrier_pct"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-013",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-014",
+      "fields_scored": 7,
+      "fields_correct": 7,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "barrier_type"
+      ],
+      "predicted_missing": [
+        "barrier_type"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-015",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-016",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-017",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-018",
+      "fields_scored": 5,
+      "fields_correct": 5,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "strike_pct"
+      ],
+      "predicted_missing": [
+        "strike_pct"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-019",
+      "fields_scored": 4,
+      "fields_correct": 4,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "notional",
+        "tenor_years"
+      ],
+      "predicted_missing": [
+        "notional",
+        "tenor_years"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-020",
+      "fields_scored": 4,
+      "fields_correct": 4,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "product"
+      ],
+      "predicted_missing": [
+        "product"
+      ],
+      "passed": true
+    }
+  ]
+}

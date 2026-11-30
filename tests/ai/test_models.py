@@ -6,12 +6,11 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from anthropic import AnthropicBedrockMantle
+from anthropic import Anthropic, AnthropicBedrockMantle
 
 from deskgraph.ai.models import (
-    LARGE_MODEL_DEFAULT,
-    SMALL_MODEL_DEFAULT,
-    BedrockModel,
+    DEFAULT_MODELS,
+    ClaudeModel,
     ModelConfig,
     ModelOutputError,
     ModelRefusalError,
@@ -19,19 +18,26 @@ from deskgraph.ai.models import (
 from deskgraph.ai.rfq import RFQ
 
 
-def test_defaults_are_the_agreed_models() -> None:
-    # P-14 → D-29: Haiku 5.5 parses, Opus 5.5 reasons; Bedrock IDs carry "anthropic.".
+def test_defaults_are_the_claude_api_and_the_agreed_models() -> None:
+    # D-34: the Claude API by default; D-29: Haiku 5.5 parses, Opus 5.5 reasons.
     config = ModelConfig.from_env({})
-    assert (config.small, config.large) == (SMALL_MODEL_DEFAULT, LARGE_MODEL_DEFAULT)
-    assert SMALL_MODEL_DEFAULT == "anthropic.claude-haiku-5-5"
-    assert LARGE_MODEL_DEFAULT == "anthropic.claude-opus-5-5"
+    assert config.provider == "anthropic"
+    assert (config.small, config.large) == ("claude-haiku-5-5", "claude-opus-5-5")
     assert config.aws_region is None
     assert config.aws_profile is None
+
+
+def test_bedrock_ids_carry_the_provider_prefix() -> None:
+    config = ModelConfig.from_env({"DESKGRAPH_PROVIDER": "bedrock"})
+    assert config.provider == "bedrock"
+    assert (config.small, config.large) == DEFAULT_MODELS["bedrock"]
+    assert DEFAULT_MODELS["bedrock"] == ("anthropic.claude-haiku-5-5", "anthropic.claude-opus-5-5")
 
 
 def test_environment_overrides() -> None:
     config = ModelConfig.from_env(
         {
+            "DESKGRAPH_PROVIDER": "bedrock",
             "DESKGRAPH_MODEL_SMALL": "anthropic.claude-sonnet-5-5",
             "DESKGRAPH_MODEL_LARGE": "anthropic.claude-fable-5-2",
             "AWS_REGION": "eu-west-1",
@@ -41,6 +47,36 @@ def test_environment_overrides() -> None:
     assert config.small == "anthropic.claude-sonnet-5-5"
     assert config.large == "anthropic.claude-fable-5-2"
     assert (config.aws_region, config.aws_profile) == ("eu-west-1", "desk")
+
+
+def test_unknown_provider_is_refused() -> None:
+    with pytest.raises(ValueError, match="DESKGRAPH_PROVIDER"):
+        ModelConfig.from_env({"DESKGRAPH_PROVIDER": "openai"})
+
+
+def test_client_matches_the_provider() -> None:
+    # Building a client sends no request; the key is only read here.
+    anthropic = ModelConfig.from_env({}).client(env={"ANTHROPIC_API_KEY": "test-key"})
+    assert isinstance(anthropic, Anthropic)
+    bedrock = ModelConfig.from_env(
+        {"DESKGRAPH_PROVIDER": "bedrock", "AWS_REGION": "us-east-1"}
+    ).client()
+    assert isinstance(bedrock, AnthropicBedrockMantle)
+
+
+def test_workspace_id_is_sent_for_an_organisation_wide_key() -> None:
+    # A key not scoped to a workspace must name one in the anthropic-workspace-id header.
+    env = {"ANTHROPIC_API_KEY": "test-key", "ANTHROPIC_WORKSPACE_ID": "wrkspc_123"}
+    client = ModelConfig.from_env({}).client(env=env)
+    assert isinstance(client, Anthropic)
+    assert client.default_headers["anthropic-workspace-id"] == "wrkspc_123"
+    plain = ModelConfig.from_env({}).client(env={"ANTHROPIC_API_KEY": "test-key"})
+    assert "anthropic-workspace-id" not in plain.default_headers
+
+
+def test_missing_api_key_is_explained() -> None:
+    with pytest.raises(ValueError, match="ANTHROPIC_API_KEY"):
+        ModelConfig.from_env({}).client(env={})
 
 
 class FakeMessages:
@@ -53,10 +89,10 @@ class FakeMessages:
         return self.response
 
 
-def model_with(response: SimpleNamespace) -> tuple[BedrockModel, FakeMessages]:
+def model_with(response: SimpleNamespace) -> tuple[ClaudeModel, FakeMessages]:
     messages = FakeMessages(response)
-    client = cast(AnthropicBedrockMantle, SimpleNamespace(messages=messages))
-    return BedrockModel("anthropic.claude-haiku-5-5", client), messages
+    client = cast(Anthropic, SimpleNamespace(messages=messages))
+    return ClaudeModel("claude-haiku-5-5", client), messages
 
 
 def reply(**fields: object) -> SimpleNamespace:
@@ -73,7 +109,7 @@ def test_extract_sends_schema_system_text_and_low_effort() -> None:
     out = model.extract(system="rules", text="Price SPY", schema=RFQ)
     assert out == RFQ(underlying="SPY")
     (call,) = messages.calls
-    assert call["model"] == "anthropic.claude-haiku-5-5"
+    assert call["model"] == "claude-haiku-5-5"
     assert call["system"] == "rules"
     assert call["messages"] == [{"role": "user", "content": "Price SPY"}]
     assert call["output_format"] is RFQ

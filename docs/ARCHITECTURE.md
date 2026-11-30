@@ -36,7 +36,7 @@ Contents: [System context](#1-system-context) ·
  ┌────────────────────────┐                ┌─────────────────────────────────┐
  │ Sales       (RFQs)     │                │ Yahoo Finance  option chains    │
  │ Structurer  (pricing)  │                │ FRED           rates            │
- │ Trader      (risk)     │──── CLI chat ──│ AWS Bedrock    Claude models    │
+ │ Trader      (risk)     │──── CLI chat ──│ Claude API     Claude models    │
  │ Desk head   (P&L,      │     MCP        │ Ollama         local model      │
  │             approvals) │     HTTP API   │ Langfuse       traces           │
  └───────────┬────────────┘                │ Issuer sites   public KIDs      │
@@ -130,7 +130,7 @@ never imports `data/`.
 | `api/quotes.py` | Quote lifecycle, roles, idempotency, audit | `QuoteService`, `QuoteStore` protocol, `InMemoryQuoteStore`, `Quote`, `AuditEvent` | M2 |
 | `api/postgres.py`, `api/sql/` | Postgres quote store; ordered SQL migrations | `PostgresQuoteStore.connect(url)`, `apply_migrations(url)` | M2 |
 | `ai/mcp_server.py` | MCP tools over the API | 7 tools (see §8) | M2 (3 tools), M3 (rest) |
-| `ai/models.py` | Model routing and structured output on Bedrock | `ModelConfig.from_env()`, `StructuredModel` protocol, `BedrockModel(model_id, client).extract(system, text, schema)` | M2 |
+| `ai/models.py` | Model routing and structured output on Claude (Claude API, or Bedrock) | `ModelConfig.from_env()`, `.client()`, `StructuredModel` protocol, `ClaudeModel(model_id, client).extract(system, text, schema)` | M2 |
 | `ai/harness.py` | Agent loop with limits and tracing | `run_agent(task, role) -> FinalAnswer` | M2 |
 | `ai/rfq.py` | RFQ schema, parser, rules, follow-ups | `RFQ`, `missing_fields(rfq)`, `required_fields(product)` (step 1); `SYSTEM_PROMPT`, `extract_rfq(text, model)`, `check_rules(rfq)`, `parse_rfq(text, model) -> RFQ \| FollowUp` (step 2) | M2 |
 | `ai/guardrails.py` | Number check, PII mask, injection screen, allow-list | `check_numbers(...)`, `mask_pii(...)`, `screen_chunk(...)` | M2 |
@@ -386,18 +386,19 @@ final answer ──► number check ──► typed schema ──► user
 user's own request (so "60% knock-in" isn't blocked), with matching that tolerates
 formatting and stated rounding.
 
-### 8.4 Model routing (Agreed: D-28, D-29)
+### 8.4 Model routing (Agreed: D-28, D-29, D-34)
 
 | Job | Model | Why |
 |---|---|---|
-| RFQ parsing, term-sheet extraction | `anthropic.claude-haiku-5-5`, low effort | Structured output, high volume, low cost |
-| Agent reasoning and answers | `anthropic.claude-opus-5-5` | Multi-step planning over tools |
+| RFQ parsing, term-sheet extraction | `claude-haiku-5-5`, low effort | Structured output, high volume, low cost |
+| Agent reasoning and answers | `claude-opus-5-5` | Multi-step planning over tools |
 | Comparison and offline runs | Local model via Ollama | Shows the trade-off when data can't leave the machine |
 
 Model IDs are configuration (`DESKGRAPH_MODEL_SMALL`, `DESKGRAPH_MODEL_LARGE`,
 `DESKGRAPH_MODEL_LOCAL`); the defaults above apply when they are unset. Calls go
-through `anthropic[bedrock]` (`AnthropicBedrockMantle`); the region comes from
-`AWS_REGION` or the AWS profile.
+to the Claude API with `ANTHROPIC_API_KEY` (D-34). `DESKGRAPH_PROVIDER=bedrock`
+sends the same requests to Amazon Bedrock instead (`AnthropicBedrockMantle`, ids
+prefixed `anthropic.`, region from `AWS_REGION` or the AWS profile).
 
 ---
 
@@ -441,7 +442,7 @@ through `anthropic[bedrock]` (`AnthropicBedrockMantle`); the region comes from
 | mypy strict | Yes | Built |
 | pytest, with a Postgres service so the store tests run on both stores (D-32) | Yes | Built |
 | benchmarks (`needs: check`, `continue-on-error`, uploads `results.json`) | No at first (noisy runners), threshold later (D-16) | Built |
-| fast eval suite | Yes: replayed responses, block on 2+ newly failing cases (D-25) | M2 step 2 |
+| fast eval suite | Yes: replayed responses, block on 2+ newly failing cases (D-25) | Built |
 | full eval suite | Nightly, reports only | M2 |
 
 ---
@@ -491,7 +492,7 @@ Eight weeks from 2026-11-26. Each milestone ends in a demo and measured results.
 ### M2 steps (planned)
 
 1. RFQ Pydantic model, 20 labelled RFQs, field-accuracy eval (before the parser). **Done** 2026-11-28.
-2. RFQ parser with structured output on Bedrock, business rules, follow-ups. **Built** 2026-11-28 (tests use a fake model); first live run, recordings, baseline and the CI replay gate wait on valid AWS credentials.
+2. RFQ parser with structured output on Claude, business rules, follow-ups. **Done** 2026-11-30: first live run on `claude-haiku-5-5` (Claude API, D-34) gave field accuracy 99.3% and follow-up accuracy 95.0% (`evals/results/rfq_fast_live.json`); recordings and baseline committed; CI replays them with the gate. The one miss, rfq-008, is open as P-24.
 3. FastAPI `POST /price`, `POST /quotes`, `GET /quotes/{id}`, `POST /quotes/{id}/approve` with lineage, idempotency, audit log; Postgres via Compose; layer import test. **Done** 2026-11-30.
 4. MCP server with `price_instrument`, `compute_greeks`, `create_quote`.
 5. Harness with limits, typed final answer, Langfuse; number-check guardrail with a test that blocks a made-up number.
@@ -561,6 +562,7 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-31 | Quote lifecycle as in §5.5 (was P-10): pending → approved or rejected by a human trader or desk head, one decision per quote; expired at end of day; an audit event per transition; idempotent creation | Nothing leaves without a human decision (D-04); retries never make a second quote | Auto-expiry by scheduler first; no expiry in M2 | Agreed, 2026-11-30 |
 | D-32 | Quote stores behind a `QuoteStore` protocol; the same contract and API tests run on an in-memory store and on Postgres, Postgres only when `DESKGRAPH_TEST_DATABASE_URL` is set (a service container in CI, Compose locally), one throwaway schema per test | Unit tests need no network or Docker; CI still proves the SQL | Postgres for every test run | Agreed, 2026-11-30 |
 | D-33 | Layer rule enforced by an AST test of `deskgraph.*` imports per package (was P-09); plain ordered SQL migration files with a `schema_migrations` table, no migration library (was P-17) | Same approach as the purity check; no dependency until migrations get complicated | import-linter; Alembic | Agreed, 2026-11-30 |
+| D-34 | Model calls go to the Claude API by default (`ANTHROPIC_API_KEY`, ids `claude-haiku-5-5` and `claude-opus-5-5`); Bedrock stays available with `DESKGRAPH_PROVIDER=bedrock`. One adapter, `ClaudeModel`, serves both through the same SDK. Amends D-28 (provider) and D-29 (ids) | The AWS account is blocked from subscribing to Claude by an organisation-level policy (seen 2026-11-29/30); the Claude API needs only a key; both serve the same Messages API, so keeping Bedrock costs a few lines | Waiting for AWS support; dropping Bedrock entirely | Agreed, 2026-11-30 |
 
 ---
 
@@ -579,6 +581,7 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | P-19 | Past path state of seasoned autocallables: an earlier knock-in and observation dates already passed | Add a `knocked_in` flag and drop past observations when P&L explain ages positions between snapshots | M3 (P&L explain) |
 | P-22 | RFQ conventions | Coupon stored per annum (a per-period quote is multiplied up); strikes and levels as fractions of spot; knock-in monitoring defaults to at maturity when unstated and the default is shown to the user; barrier type must be stated (in or out is never inferred from the level); desk rules: a down barrier below 100% and an up barrier above it, and at least one observation date within the tenor (added in step 2). Built this way in M2 step 1; confirm | Now |
 | P-21 | Bump sizes near limits: the time bump shrinks to half the time to the first date ahead (expiry or first observation) and the vol bump to half the vol, so no date moves into the past and vol stays positive | Built this way in M1 step 5; confirm | Now |
+| P-24 | RFQ eval miss rfq-008: "…coupon 7% pa, 4m" was left without a notional and the model asked for it, so follow-up accuracy is 95.0% against the 100% target (D-26). Desk shorthand uses "6m" for six months as well as for 6 million, so the model asked rather than guessed | Keep the label and the target; don't tune the prompt to one case. Grow the RFQ set (step 6) with more bare amounts and month tenors, then decide on a general rule for "Nm" with the evidence | M2 step 6 |
 | P-23 | API details not fixed by the SPEC | (1) The server prices every quote from its request, which has no price field. (2) A quote expires at midnight UTC after creation, applied when it is next read or decided, recorded by `system` at the expiry time (a scheduled sweep can come later). (3) Idempotency keys are global, not per user; the same key with a different request is a 409. (4) `/price` takes market inputs inline until M3 snapshots; Monte Carlo settings expose only `n_paths` and `seed`, the rest being fixed by the engine version, so the lineage is enough to reproduce a price. (5) One endpoint takes the decision, `approved` or `rejected`, as the SPEC lists only `/approve`; `GET /quotes/{id}` added. (6) `/price` needs no role header. Built this way in M2 step 3; confirm | Now |
 
 When a proposal is confirmed, move it to the decision log with the date.

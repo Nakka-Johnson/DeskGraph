@@ -1,19 +1,25 @@
-"""Model routing and structured output on Claude in Amazon Bedrock.
+"""Model routing and structured output on Claude, through the Claude API or Amazon Bedrock.
 
 Routes (decision D-29): a small model parses and extracts, a large one reasons
-in the agent harness. Both are set by environment variable so they can change
-without a code change:
+in the agent harness. Provider and models are set by environment variable, so
+they change without a code change (D-34):
 
-    DESKGRAPH_MODEL_SMALL   default anthropic.claude-haiku-5-5
-    DESKGRAPH_MODEL_LARGE   default anthropic.claude-opus-5-5
-    AWS_REGION, AWS_PROFILE Bedrock region and credentials profile
+    DESKGRAPH_PROVIDER      anthropic (default) or bedrock
+    DESKGRAPH_MODEL_SMALL   default claude-haiku-5-5 (Bedrock: anthropic.claude-haiku-5-5)
+    DESKGRAPH_MODEL_LARGE   default claude-opus-5-5  (Bedrock: anthropic.claude-opus-5-5)
+    ANTHROPIC_API_KEY       Claude API key (provider anthropic)
+    ANTHROPIC_WORKSPACE_ID  workspace for a key not scoped to one (optional)
+    AWS_REGION, AWS_PROFILE Bedrock region and credentials profile (provider bedrock)
 
-Structured output: ``BedrockModel.extract`` sends the Pydantic schema as the
+Both providers serve the same Messages API through the same SDK, so one adapter
+covers them; only the client and the model ids differ.
+
+Structured output: ``ClaudeModel.extract`` sends the Pydantic schema as the
 response format (``messages.parse``); the SDK validates the reply into that
 model, so a bad value from the model is an error, never a silent guess. The
 parser runs at low effort: extraction needs reading, not deep reasoning.
 
-Anything that speaks ``StructuredModel`` can stand in for Bedrock: the evals
+Anything that speaks ``StructuredModel`` can stand in for Claude: the evals
 replay recorded responses through the same interface (D-25).
 """
 
@@ -22,15 +28,21 @@ from __future__ import annotations
 import os
 from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Literal, Protocol
+from typing import Literal, Protocol, cast, get_args
 
-from anthropic import AnthropicBedrockMantle
+from anthropic import Anthropic, AnthropicBedrockMantle
 from pydantic import BaseModel
 
-SMALL_MODEL_DEFAULT = "anthropic.claude-haiku-5-5"
-LARGE_MODEL_DEFAULT = "anthropic.claude-opus-5-5"
-
+Provider = Literal["anthropic", "bedrock"]
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
+
+DEFAULT_MODELS: dict[Provider, tuple[str, str]] = {
+    "anthropic": ("claude-haiku-5-5", "claude-opus-5-5"),
+    "bedrock": ("anthropic.claude-haiku-5-5", "anthropic.claude-opus-5-5"),
+}
+"""(small, large) model ids per provider; Bedrock ids carry an ``anthropic.`` prefix."""
+
+ClaudeClient = Anthropic | AnthropicBedrockMantle
 
 
 class StructuredModel(Protocol):
@@ -50,8 +62,13 @@ class ModelOutputError(RuntimeError):
     """The model stopped without a complete structured reply."""
 
 
+class ModelConfigError(ValueError):
+    """The provider or its credentials are not set up."""
+
+
 @dataclass(frozen=True, slots=True)
 class ModelConfig:
+    provider: Provider
     small: str
     large: str
     aws_region: str | None
@@ -60,19 +77,40 @@ class ModelConfig:
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> ModelConfig:
         values = os.environ if env is None else env
+        name = values.get("DESKGRAPH_PROVIDER", "anthropic")
+        if name not in get_args(Provider):
+            raise ModelConfigError(f"DESKGRAPH_PROVIDER must be anthropic or bedrock, got {name!r}")
+        provider = cast(Provider, name)
+        small, large = DEFAULT_MODELS[provider]
         return cls(
-            small=values.get("DESKGRAPH_MODEL_SMALL", SMALL_MODEL_DEFAULT),
-            large=values.get("DESKGRAPH_MODEL_LARGE", LARGE_MODEL_DEFAULT),
+            provider=provider,
+            small=values.get("DESKGRAPH_MODEL_SMALL", small),
+            large=values.get("DESKGRAPH_MODEL_LARGE", large),
             aws_region=values.get("AWS_REGION"),
             aws_profile=values.get("AWS_PROFILE"),
         )
 
-    def bedrock_client(self) -> AnthropicBedrockMantle:
-        """Client for the Messages API on Bedrock; credentials from the AWS chain.
+    def client(self, env: Mapping[str, str] | None = None) -> ClaudeClient:
+        """A client for the configured provider. Building it sends no request.
 
-        The region comes from ``AWS_REGION``, else the AWS profile's configured
-        region (``~/.aws/config``), which the SDK doesn't read by itself.
+        Claude API: the key comes from ``ANTHROPIC_API_KEY``. A key that isn't
+        scoped to a workspace must name one: set ``ANTHROPIC_WORKSPACE_ID`` and it
+        is sent as the ``anthropic-workspace-id`` header. Bedrock: credentials
+        come from the AWS chain, and the region from ``AWS_REGION``, else the AWS
+        profile's configured region (``~/.aws/config``), which the SDK doesn't
+        read by itself.
         """
+        if self.provider == "anthropic":
+            values = os.environ if env is None else env
+            key = values.get("ANTHROPIC_API_KEY")
+            if not key:
+                raise ModelConfigError(
+                    "ANTHROPIC_API_KEY is not set: create a key at "
+                    "https://platform.claude.com/settings/keys and set it in your environment"
+                )
+            workspace = values.get("ANTHROPIC_WORKSPACE_ID")
+            headers = {"anthropic-workspace-id": workspace} if workspace else None
+            return Anthropic(api_key=key, default_headers=headers)
         region = self.aws_region or _profile_region(self.aws_profile)
         return AnthropicBedrockMantle(aws_region=region, aws_profile=self.aws_profile)
 
@@ -85,13 +123,13 @@ def _profile_region(profile: str | None) -> str | None:
     return str(region) if region else None
 
 
-class BedrockModel:
-    """``StructuredModel`` backed by Claude in Amazon Bedrock."""
+class ClaudeModel:
+    """``StructuredModel`` backed by Claude, on either provider's client."""
 
     def __init__(
         self,
         model_id: str,
-        client: AnthropicBedrockMantle,
+        client: ClaudeClient,
         *,
         effort: Effort = "low",
         max_tokens: int = 16_000,

@@ -1,0 +1,25 @@
+{
+  "model": "claude-haiku-5-5",
+  "dataset_sha256": "sha256:53ea4b066bf5d17007b9b1a2c7bbf4dc2739d2ae032941d54cc6d8d09ed90276",
+  "passing": [
+    "rfq-001",
+    "rfq-002",
+    "rfq-003",
+    "rfq-004",
+    "rfq-005",
+    "rfq-006",
+    "rfq-007",
+    "rfq-009",
+    "rfq-010",
+    "rfq-011",
+    "rfq-012",
+    "rfq-013",
+    "rfq-014",
+    "rfq-015",
+    "rfq-016",
+    "rfq-017",
+    "rfq-018",
+    "rfq-019",
+    "rfq-020"
+  ]
+}
