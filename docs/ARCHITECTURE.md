@@ -129,7 +129,9 @@ never imports `data/`.
 | `api/lineage.py` | Lineage model, engine identity, clock | `Lineage`, `EngineInfo`, `engine_info()` | M2 |
 | `api/quotes.py` | Quote lifecycle, roles, idempotency, audit | `QuoteService`, `QuoteStore` protocol, `InMemoryQuoteStore`, `Quote`, `AuditEvent` | M2 |
 | `api/postgres.py`, `api/sql/` | Postgres quote store; ordered SQL migrations | `PostgresQuoteStore.connect(url)`, `apply_migrations(url)` | M2 |
-| `ai/mcp_server.py` | MCP tools over the API | 7 tools (see §8) | M2 (3 tools), M3 (rest) |
+| `ai/mcp_server.py` | MCP tools over the API, per-role tool list | `build_server(api, config)`, `python -m deskgraph.ai.mcp_server --role …`; 7 tools (see §8) | M2 (3 tools), M3 (rest) |
+| `ai/api_client.py` | HTTP client for the tools; sends role and `agent:<role>` | `DeskApiClient(http, role=…).price(...)`, `.create_quote(...)` | M2 |
+| `ai/tool_schemas.py` | Tool input models mirroring the API's | `InstrumentInput`, `MarketInput`, `MCInput`, `QuoteDetails` | M2 |
 | `ai/models.py` | Model routing and structured output on Claude (Claude API, or Bedrock) | `ModelConfig.from_env()`, `.client()`, `StructuredModel` protocol, `ClaudeModel(model_id, client).extract(system, text, schema)` | M2 |
 | `ai/harness.py` | Agent loop with limits and tracing | `run_agent(task, role) -> FinalAnswer` | M2 |
 | `ai/rfq.py` | RFQ schema, parser, rules, follow-ups | `RFQ`, `missing_fields(rfq)`, `required_fields(product)` (step 1); `SYSTEM_PROMPT`, `extract_rfq(text, model)`, `check_rules(rfq)`, `parse_rfq(text, model) -> RFQ \| FollowUp` (step 2) | M2 |
@@ -335,12 +337,12 @@ either.
 
 ## 8. AI layer
 
-### 8.1 MCP tools and role allow-list (Proposed, P-08)
+### 8.1 MCP tools and role allow-list (Agreed, D-35)
 
 | Tool | API call | sales | structurer | trader | desk_head |
 |---|---|:-:|:-:|:-:|:-:|
 | `price_instrument` | `POST /price` | ✓ | ✓ | ✓ | ✓ |
-| `compute_greeks` | `POST /risk` | | ✓ | ✓ | ✓ |
+| `compute_greeks` | `POST /price` with greeks on (M2); `POST /risk` (M3) | | ✓ | ✓ | ✓ |
 | `run_scenario` | `POST /scenario` | | | ✓ | ✓ |
 | `pnl_explain` | `GET /pnl-explain` | | | ✓ | ✓ |
 | `get_snapshot` | `GET /snapshots/{id}` | ✓ | ✓ | ✓ | ✓ |
@@ -348,8 +350,13 @@ either.
 | `create_quote` | `POST /quotes` | ✓ | ✓ | | |
 | *(approve)* | `POST /quotes/{id}/approve` | **not a tool: humans only, through the API** | | | |
 
-Every tool validates its input with Pydantic and checks the caller's role before
-calling the API.
+Every tool validates its input with Pydantic (its own models in
+`ai/tool_schemas.py`, kept identical to the API's by a contract test, D-36) and
+checks the session's role before calling the API. A role sees only its tools.
+Calls go out as user `agent:<role>`, which the API never lets approve.
+`create_quote` derives its idempotency key from the session id and the request,
+so a retried call returns the original quote (D-37). Built in M2 step 4 for
+`price_instrument`, `compute_greeks` and `create_quote`; the rest arrive in M3.
 
 ### 8.2 Harness loop
 
@@ -494,7 +501,7 @@ Eight weeks from 2026-11-26. Each milestone ends in a demo and measured results.
 1. RFQ Pydantic model, 20 labelled RFQs, field-accuracy eval (before the parser). **Done** 2026-11-28.
 2. RFQ parser with structured output on Claude, business rules, follow-ups. **Done** 2026-11-30: first live run on `claude-haiku-5-5` (Claude API, D-34) gave field accuracy 99.3% and follow-up accuracy 95.0% (`evals/results/rfq_fast_live.json`); recordings and baseline committed; CI replays them with the gate. The one miss, rfq-008, is open as P-24.
 3. FastAPI `POST /price`, `POST /quotes`, `GET /quotes/{id}`, `POST /quotes/{id}/approve` with lineage, idempotency, audit log; Postgres via Compose; layer import test. **Done** 2026-11-30.
-4. MCP server with `price_instrument`, `compute_greeks`, `create_quote`.
+4. MCP server with `price_instrument`, `compute_greeks`, `create_quote`. **Done** 2026-11-30 (stdio; tested end to end against the API in-process).
 5. Harness with limits, typed final answer, Langfuse; number-check guardrail with a test that blocks a made-up number.
 6. CLI chat; agent-task and injection evals; grow RFQ set towards 200; eval table in README.
 
@@ -563,6 +570,10 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-32 | Quote stores behind a `QuoteStore` protocol; the same contract and API tests run on an in-memory store and on Postgres, Postgres only when `DESKGRAPH_TEST_DATABASE_URL` is set (a service container in CI, Compose locally), one throwaway schema per test | Unit tests need no network or Docker; CI still proves the SQL | Postgres for every test run | Agreed, 2026-11-30 |
 | D-33 | Layer rule enforced by an AST test of `deskgraph.*` imports per package (was P-09); plain ordered SQL migration files with a `schema_migrations` table, no migration library (was P-17) | Same approach as the purity check; no dependency until migrations get complicated | import-linter; Alembic | Agreed, 2026-11-30 |
 | D-34 | Model calls go to the Claude API by default (`ANTHROPIC_API_KEY`, ids `claude-haiku-5-5` and `claude-opus-5-5`); Bedrock stays available with `DESKGRAPH_PROVIDER=bedrock`. One adapter, `ClaudeModel`, serves both through the same SDK. Amends D-28 (provider) and D-29 (ids) | The AWS account is blocked from subscribing to Claude by an organisation-level policy (seen 2026-11-29/30); the Claude API needs only a key; both serve the same Messages API, so keeping Bedrock costs a few lines | Waiting for AWS support; dropping Bedrock entirely | Agreed, 2026-11-30 |
+| D-35 | Per-role MCP tools as in §8.1 (was P-08): `price_instrument` for all roles, `compute_greeks` for structurer, trader and desk head, `create_quote` for sales and structurer; no approve tool. A role is shown only its tools and each tool checks the role again. `compute_greeks` uses `POST /price` with greeks until `/risk` exists | Least privilege per desk role; the AI can't reach approval at all | One tool list for every role | Agreed, 2026-11-30 |
+| D-36 | MCP tool inputs are Pydantic models in `ai/tool_schemas.py`, mirroring the API's request models; a contract test checks fields, required fields, allowed values, and that valid tool input passes the API unchanged | The layer rule keeps `ai/` off `api/` (D-33); the model gets precise schemas and early errors | Loose JSON validated only by the API | Agreed, 2026-11-30 |
+| D-37 | `create_quote` derives its `Idempotency-Key` from the MCP session id and the canonical request (sha256) | A retried tool call never makes a second quote, and the model never handles keys | The model supplying a key | Agreed, 2026-11-30 |
+| D-38 | Runtime deps `mcp` (official MCP SDK, 2.x) and `httpx2` (declared directly for the API client; both `anthropic` and `mcp` already use it) | D-06 names the official SDK; declaring httpx2 stops our client depending on a transitive install | A hand-written MCP server; httpx (a second HTTP stack) | Agreed, 2026-11-30 |
 
 ---
 
@@ -574,7 +585,6 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | P-04 | Number check would block numbers the user typed | Allow tool outputs, retrieved chunks and the user's own request; tolerate formatting and stated rounding | M2 step 5 |
 | P-06 | Self-hosted Langfuse v3 needs ClickHouse, Redis and blob storage | Use Langfuse Cloud free tier; keep a self-host profile optional | M2 step 5 |
 | P-07 | Copilot entry point | CLI chat (`python -m deskgraph.ai.chat --role …`) plus MCP for desktop clients; no web UI | M2 step 2 |
-| P-08 | Roles and tool allow-list | As in §1 and §8.1 | M2 step 4 |
 | P-11 | AWS cost | Deploy for the demo, record it, `terraform destroy` | M4 step 1 |
 | P-12 | Labelling load (50–100 KIDs, 50 answers, 200 RFQs, 100 RAG questions) | Start with 30 KIDs and grow if time allows; build RFQ set in steps of 20 | M2 step 1 |
 | P-13 | Targets for metrics without one in the SPEC (RFQ accuracy, task success, recall@10, extraction accuracy, p95 latency, cost per query) | Set each target before its first measurement and record it here (RFQ targets set: D-26) | Before each first measurement |

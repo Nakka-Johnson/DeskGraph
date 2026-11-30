@@ -278,7 +278,10 @@ curl -s -X POST http://localhost:8000/quotes/<quote-id>/approve \
 ```
 
 Tools: `price_instrument`, `compute_greeks`, `run_scenario`, `pnl_explain`,
-`get_snapshot`, `search_termsheets`, `create_quote`.
+`get_snapshot`, `search_termsheets`, `create_quote`. Each session acts for one
+desk role and sees only that role's tools; there is no approve tool, and quotes
+the agent creates stay pending until a person approves them. Retrying
+`create_quote` in the same session returns the same quote.
 
 ---
 
@@ -458,7 +461,7 @@ deskgraph/
 | Milestone | Dates | Scope | State |
 |---|---|---|---|
 | M1 Pricing core | 2026-11-26 → 2026-12-09 | Black-Scholes, Monte Carlo, greeks, CI, benchmarks | **Done** 2026-11-28: market inputs, instruments, Black-Scholes, Monte Carlo, bump greeks, property tests, benchmarks; CI green on GitHub; daily capture running |
-| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | **In progress**: RFQ schema, 20 labelled RFQs, field-accuracy eval, RFQ parser on Claude with rules, follow-ups and replay done (first live run: field accuracy 99.3%, follow-ups 95.0%; replay gate in CI); API with `/price`, quotes, human approval, lineage, idempotency and audit log on Postgres done |
+| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | **In progress**: RFQ schema, 20 labelled RFQs, field-accuracy eval, RFQ parser on Claude with rules, follow-ups and replay done (first live run: field accuracy 99.3%, follow-ups 95.0%; replay gate in CI); API with `/price`, quotes, human approval, lineage, idempotency and audit log on Postgres done; MCP server with `price_instrument`, `compute_greeks`, `create_quote` per desk role done |
 | M3 Data, vol and risk | 2026-12-31 → 2027-01-13 | Snapshots, SVI, dependency graph, risk, P&L explain, extraction, RAG | Not started |
 | M4 Polish | 2027-01-14 → 2027-01-20 | Docker, Terraform deploy, ADRs, results, demo | Not started |
 

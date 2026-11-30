@@ -12,6 +12,8 @@ requires-python = ">=3.12"
 dependencies = [
     "anthropic[bedrock]>=2.14.0",
     "fastapi>=0.165.0",
+    "httpx2>=2.16.2",
+    "mcp>=2.3.0",
     "numpy>=2.5.5",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
