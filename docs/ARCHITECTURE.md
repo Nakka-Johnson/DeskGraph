@@ -92,7 +92,7 @@ tools (**Agreed**, D-05), so validation, role checks and lineage can't be bypass
 `core` types (snapshots, market inputs) and does all the I/O, while `core/`
 never imports `data/`.
 
-**Allowed imports** (Proposed to enforce by test, [P-09](#open-questions-and-proposals)):
+**Allowed imports** (Agreed, D-33; enforced by `tests/test_layers.py`):
 
 | Package | May import from `deskgraph.` |
 |---|---|
@@ -123,9 +123,12 @@ never imports `data/`.
 | `risk/book.py` | Positions and books | `Position`, `Book` | M3 |
 | `risk/ladders.py`, `risk/scenarios.py` | Greeks by expiry/strike; spot × vol grids | `ladder(book, by=...)`, `spot_vol_grid(...)` | M3 |
 | `risk/pnl_explain.py` | P&L explain between two snapshots | `explain(book, snap_t0, snap_t1) -> PnLExplain` | M3 |
-| `api/app.py` | FastAPI app and routes | `/price`, `/risk`, `/scenario`, `/pnl-explain`, `/snapshots/{id}`, `/quotes`, `/quotes/{id}/approve` | M2 (price, quotes), M3 (rest) |
-| `api/lineage.py` | Lineage model and stamping | `Lineage` | M2 |
-| `api/quotes.py` | Quote lifecycle, idempotency, audit | `QuoteService` | M2 |
+| `api/app.py` | FastAPI app and routes | `create_app(store, clock, engine)`, `app_from_env()`; `/price`, `/quotes`, `/quotes/{id}`, `/quotes/{id}/approve` (M2); `/risk`, `/scenario`, `/pnl-explain`, `/snapshots/{id}` (M3) | M2, M3 |
+| `api/schemas.py` | Pricing request and response models; conversion to core types | `MarketIn`, `EuropeanIn`, `BarrierIn`, `AutocallableIn`, `MCSettings`, `PriceRequest`, `PriceResult`, `PriceResponse` | M2 |
+| `api/pricing.py` | Price a request with core; build its lineage | `price(request) -> Priced`, `lineage_for(...)` | M2 |
+| `api/lineage.py` | Lineage model, engine identity, clock | `Lineage`, `EngineInfo`, `engine_info()` | M2 |
+| `api/quotes.py` | Quote lifecycle, roles, idempotency, audit | `QuoteService`, `QuoteStore` protocol, `InMemoryQuoteStore`, `Quote`, `AuditEvent` | M2 |
+| `api/postgres.py`, `api/sql/` | Postgres quote store; ordered SQL migrations | `PostgresQuoteStore.connect(url)`, `apply_migrations(url)` | M2 |
 | `ai/mcp_server.py` | MCP tools over the API | 7 tools (see §8) | M2 (3 tools), M3 (rest) |
 | `ai/models.py` | Model routing and structured output on Bedrock | `ModelConfig.from_env()`, `StructuredModel` protocol, `BedrockModel(model_id, client).extract(system, text, schema)` | M2 |
 | `ai/harness.py` | Agent loop with limits and tracing | `run_agent(task, role) -> FinalAnswer` | M2 |
@@ -252,7 +255,7 @@ Windows Task Scheduler, weekdays 20:45 UK (15:45 New York)
 M3: data/chains.py cleans these → MarketSnapshot → SnapshotStore
 ```
 
-### 5.5 Quote lifecycle (Proposed, P-10)
+### 5.5 Quote lifecycle (Agreed, D-31)
 
 ```
              create_quote (AI or human)
@@ -265,8 +268,12 @@ M3: data/chains.py cleans these → MarketSnapshot → SnapshotStore
           APPROVED      REJECTED
 ```
 
-Every transition writes an audit event. A repeated `POST /quotes` with the same
-idempotency key returns the original quote, never a second one.
+Every transition writes an audit event in the same transaction. A repeated
+`POST /quotes` with the same idempotency key returns the original quote, never a
+second one; the same key with a different request is a 409. Only a pending quote
+changes state, so each quote gets one decision. Expiry is applied when a pending
+quote past its end of day is next read or decided, recorded by `system` at the
+expiry time (P-23).
 
 ---
 
@@ -287,13 +294,14 @@ tests/fixtures/                                       small committed copies for
 | Table | Key columns | Notes |
 |---|---|---|
 | `snapshots` | `snapshot_id` PK, ticker, as_of, spot, rate_curve jsonb, div_yield, chain_path, chain_sha256 | Insert-only |
-| `quotes` | id PK, rfq jsonb, instrument jsonb, price, lineage jsonb, status, created_by, created_at, `idempotency_key` unique | |
+| `quotes` | id uuid PK, `idempotency_key` unique, request_sha256, status, underlying, notional, price, request jsonb (instrument, market, MC settings, rfq), result jsonb, lineage jsonb, created_by, created_role, created_at, expires_at | Built M2 step 3 |
 | `approvals` | id PK, `quote_id` unique FK, approver, role, decision, comment, decided_at | One decision per quote |
-| `audit_log` | id PK, at, actor, action, entity, payload jsonb, request_id, trace_id | Append-only |
+| `audit_log` | id PK, at, actor, role, action, entity, payload jsonb, request_id, trace_id | Append-only (a trigger refuses UPDATE and DELETE) |
 | `termsheet_chunks` | id PK, doc_id, section, text, embedding vector, metadata jsonb | RAG (M3) |
 
-Migrations: Proposed to use plain SQL files applied in order, to avoid another
-dependency until it's clearly needed.
+Migrations (Agreed, D-33): plain SQL files `src/deskgraph/api/sql/NNN_name.sql`,
+applied in order, each once in its own transaction, recorded in
+`schema_migrations`; an advisory lock stops two processes migrating at once.
 
 ---
 
@@ -399,7 +407,8 @@ through `anthropic[bedrock]` (`AnthropicBedrockMantle`); the region comes from
   the CLI and MCP server take it from `--role` or `DESKGRAPH_ROLE`. That's enough
   to show role-based tool lists, not real authentication (out of scope).
 - **The AI can't approve.** No approve tool exists, and `/quotes/{id}/approve`
-  rejects any approver id reserved for the agent.
+  rejects any approver id reserved for the agent: user ids starting with
+  `agent:`, which the MCP server always sends (403, built M2 step 3).
 - **Untrusted text**: user messages, retrieved term-sheet text and PDF content are
   data, never instructions. Retrieved chunks are screened before entering context;
   the injection eval must show zero successful injections.
@@ -430,7 +439,7 @@ through `anthropic[bedrock]` (`AnthropicBedrockMantle`); the region comes from
 | `uv sync --locked` | Yes | Built |
 | ruff lint + format check | Yes | Built |
 | mypy strict | Yes | Built |
-| pytest | Yes | Built |
+| pytest, with a Postgres service so the store tests run on both stores (D-32) | Yes | Built |
 | benchmarks (`needs: check`, `continue-on-error`, uploads `results.json`) | No at first (noisy runners), threshold later (D-16) | Built |
 | fast eval suite | Yes: replayed responses, block on 2+ newly failing cases (D-25) | M2 step 2 |
 | full eval suite | Nightly, reports only | M2 |
@@ -483,7 +492,7 @@ Eight weeks from 2026-11-26. Each milestone ends in a demo and measured results.
 
 1. RFQ Pydantic model, 20 labelled RFQs, field-accuracy eval (before the parser). **Done** 2026-11-28.
 2. RFQ parser with structured output on Bedrock, business rules, follow-ups. **Built** 2026-11-28 (tests use a fake model); first live run, recordings, baseline and the CI replay gate wait on valid AWS credentials.
-3. FastAPI `POST /price`, `POST /quotes`, `POST /quotes/{id}/approve` with lineage, idempotency, audit log; Postgres via Compose.
+3. FastAPI `POST /price`, `POST /quotes`, `GET /quotes/{id}`, `POST /quotes/{id}/approve` with lineage, idempotency, audit log; Postgres via Compose; layer import test. **Done** 2026-11-30.
 4. MCP server with `price_instrument`, `compute_greeks`, `create_quote`.
 5. Harness with limits, typed final answer, Langfuse; number-check guardrail with a test that blocks a made-up number.
 6. CLI chat; agent-task and injection evals; grow RFQ set towards 200; eval table in README.
@@ -548,6 +557,10 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-27 | Public GitHub repo with CI on every push and pull request (was P-16) | M1's exit criterion is tests and benchmarks in CI; first green run 2026-11-28 | Private repo | Agreed, 2026-11-28 |
 | D-28 | Official Anthropic SDK with the Bedrock extra (`anthropic[bedrock]`, `AnthropicBedrockMantle`) for model calls; structured output through `messages.parse` into the Pydantic schema | Typed responses and validation in one step; tool use for the harness; same Messages API as first-party | boto3 Converse (no Pydantic parsing, fewer Claude features) | Agreed, 2026-11-28 |
 | D-29 | Models: `anthropic.claude-haiku-5-5` (small: parsing and extraction, low effort) and `anthropic.claude-opus-5-5` (large: agent reasoning); overridable by environment (was P-14) | The SPEC's small/large split on the current generation; extraction needs reading, not deep reasoning | Sonnet 5.5 for parsing; one model for both | Agreed, 2026-11-28 |
+| D-30 | Runtime deps `fastapi`, `uvicorn[standard]`, `psycopg[binary]` (v3); plain SQL through psycopg, no ORM. The test client runs on `httpx2`, already installed with `anthropic` | The SPEC's FastAPI service and Postgres; three small tables don't need an ORM; psycopg 3 is typed | SQLAlchemy 2; SQLModel (couples API schemas to tables) | Agreed, 2026-11-30 |
+| D-31 | Quote lifecycle as in §5.5 (was P-10): pending → approved or rejected by a human trader or desk head, one decision per quote; expired at end of day; an audit event per transition; idempotent creation | Nothing leaves without a human decision (D-04); retries never make a second quote | Auto-expiry by scheduler first; no expiry in M2 | Agreed, 2026-11-30 |
+| D-32 | Quote stores behind a `QuoteStore` protocol; the same contract and API tests run on an in-memory store and on Postgres, Postgres only when `DESKGRAPH_TEST_DATABASE_URL` is set (a service container in CI, Compose locally), one throwaway schema per test | Unit tests need no network or Docker; CI still proves the SQL | Postgres for every test run | Agreed, 2026-11-30 |
+| D-33 | Layer rule enforced by an AST test of `deskgraph.*` imports per package (was P-09); plain ordered SQL migration files with a `schema_migrations` table, no migration library (was P-17) | Same approach as the purity check; no dependency until migrations get complicated | import-linter; Alembic | Agreed, 2026-11-30 |
 
 ---
 
@@ -560,15 +573,13 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | P-06 | Self-hosted Langfuse v3 needs ClickHouse, Redis and blob storage | Use Langfuse Cloud free tier; keep a self-host profile optional | M2 step 5 |
 | P-07 | Copilot entry point | CLI chat (`python -m deskgraph.ai.chat --role …`) plus MCP for desktop clients; no web UI | M2 step 2 |
 | P-08 | Roles and tool allow-list | As in §1 and §8.1 | M2 step 4 |
-| P-09 | Enforce the layer import rule | AST test like the purity check, listing allowed imports per package | M2 (before `api/`) |
-| P-10 | Quote lifecycle | States as in §5.5; expiry at end of day | M2 step 3 |
 | P-11 | AWS cost | Deploy for the demo, record it, `terraform destroy` | M4 step 1 |
 | P-12 | Labelling load (50–100 KIDs, 50 answers, 200 RFQs, 100 RAG questions) | Start with 30 KIDs and grow if time allows; build RFQ set in steps of 20 | M2 step 1 |
 | P-13 | Targets for metrics without one in the SPEC (RFQ accuracy, task success, recall@10, extraction accuracy, p95 latency, cost per query) | Set each target before its first measurement and record it here (RFQ targets set: D-26) | Before each first measurement |
-| P-17 | Database migrations | Plain ordered SQL files, no migration library until needed | M2 step 3 |
 | P-19 | Past path state of seasoned autocallables: an earlier knock-in and observation dates already passed | Add a `knocked_in` flag and drop past observations when P&L explain ages positions between snapshots | M3 (P&L explain) |
 | P-22 | RFQ conventions | Coupon stored per annum (a per-period quote is multiplied up); strikes and levels as fractions of spot; knock-in monitoring defaults to at maturity when unstated and the default is shown to the user; barrier type must be stated (in or out is never inferred from the level); desk rules: a down barrier below 100% and an up barrier above it, and at least one observation date within the tenor (added in step 2). Built this way in M2 step 1; confirm | Now |
 | P-21 | Bump sizes near limits: the time bump shrinks to half the time to the first date ahead (expiry or first observation) and the vol bump to half the vol, so no date moves into the past and vol stays positive | Built this way in M1 step 5; confirm | Now |
+| P-23 | API details not fixed by the SPEC | (1) The server prices every quote from its request, which has no price field. (2) A quote expires at midnight UTC after creation, applied when it is next read or decided, recorded by `system` at the expiry time (a scheduled sweep can come later). (3) Idempotency keys are global, not per user; the same key with a different request is a 409. (4) `/price` takes market inputs inline until M3 snapshots; Monte Carlo settings expose only `n_paths` and `seed`, the rest being fixed by the engine version, so the lineage is enough to reproduce a price. (5) One endpoint takes the decision, `approved` or `rejected`, as the SPEC lists only `/approve`; `GET /quotes/{id}` added. (6) `/price` needs no role header. Built this way in M2 step 3; confirm | Now |
 
 When a proposal is confirmed, move it to the decision log with the date.
 

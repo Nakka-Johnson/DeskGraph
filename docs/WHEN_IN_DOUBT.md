@@ -46,6 +46,7 @@ leave the conflict in place.
    always means the same inputs. Snapshots are never edited, only superseded.
 7. **Layers only depend downwards**: AI → services → risk → graph → core → data
    types. The AI reaches the system only through MCP tools over the API.
+   `tests/test_layers.py` enforces the allowed imports per package.
 8. **Tests come before pricing code**: closed forms, parity identities, Hypothesis
    properties.
 9. **Every reported metric is produced by a script in the repo.** No hand-typed

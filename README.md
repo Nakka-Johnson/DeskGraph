@@ -190,23 +190,34 @@ mkt.snapshot_id  # "sha256:…" for lineage
 
 ### Over HTTP
 
+Run the API on its own (quotes go to Postgres when `DESKGRAPH_DATABASE_URL` is
+set, otherwise to memory):
+
+```bash
+docker compose up -d postgres
+DESKGRAPH_DATABASE_URL=postgresql://deskgraph:deskgraph@127.0.0.1:5432/deskgraph \
+  uv run uvicorn deskgraph.api.app:app_from_env --factory --port 8000
+```
+
 ```bash
 curl -s -X POST http://localhost:8000/price \
   -H "Content-Type: application/json" \
-  -H "X-Desk-Role: structurer" \
-  -H "Idempotency-Key: 3f1c9a52-…" \
   -d '{
-        "instrument": {"type": "european", "option_type": "call", "strike": 720.0, "expiry": 0.5},
-        "snapshot_id": "sha256:…",
+        "instrument": {"product": "european", "option_type": "call", "strike": 720.0, "expiry": 0.5},
+        "market": {"spot": 680.0, "rate": 0.043, "div_yield": 0.012, "vol": 0.18},
         "method": "monte_carlo",
-        "mc": {"n_paths": 200000, "seed": 42}
+        "mc": {"n_paths": 200000, "seed": 42},
+        "greeks": true
       }'
 ```
 
 ```json
 {
+  "method": "monte_carlo",
   "price": "<number>",
   "std_error": "<number>",
+  "greeks": {"delta": "…", "gamma": "…", "vega": "…", "theta": "…", "rho": "…"},
+  "greeks_std_error": {"delta": "…", "gamma": "…", "vega": "…", "theta": "…", "rho": "…"},
   "lineage": {
     "snapshot_id": "sha256:…",
     "engine_version": "0.1.0",
@@ -227,8 +238,13 @@ curl -s -X POST http://localhost:8000/price \
 | `POST /scenario` | Spot and vol shifts on the book through the dependency graph |
 | `GET /pnl-explain` | P&L explain between two snapshots |
 | `GET /snapshots/{id}` | A stored market snapshot |
-| `POST /quotes` | Create a pending quote (idempotent) |
+| `POST /quotes` | Create a pending quote, priced by the server (`Idempotency-Key` header) |
+| `GET /quotes/{id}` | Read a quote with its result, lineage and approval |
 | `POST /quotes/{id}/approve` | Human approval or rejection; never available to the AI |
+
+Identity is demo-level: `X-Desk-Role` (`sales`, `structurer`, `trader`,
+`desk_head`) and `X-Desk-User` headers. A pending quote expires at the end of
+the UTC day.
 
 ### Copilot in the terminal
 
@@ -242,8 +258,9 @@ The role decides which tools the copilot may use.
 
 ```bash
 curl -s -X POST http://localhost:8000/quotes/<quote-id>/approve \
-  -H "Content-Type: application/json" -H "X-Desk-Role: desk_head" \
-  -d '{"approver": "<your name>", "decision": "approve", "comment": "within limits"}'
+  -H "Content-Type: application/json" \
+  -H "X-Desk-Role: desk_head" -H "X-Desk-User: <your name>" \
+  -d '{"decision": "approved", "comment": "within limits"}'   # or "rejected"
 ```
 
 ### From an MCP client (Claude Desktop, Claude Code)
@@ -281,6 +298,7 @@ Set in `.env` locally (git-ignored; copy `.env.example`), or Secrets Manager on 
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | AI layer | Tracing |
 | `FRED_API_KEY` | Data loaders | Rates from FRED |
 | `GIT_SHA` | API | Set at build time for lineage |
+| `DESKGRAPH_TEST_DATABASE_URL` | Tests | Runs the Postgres store tests (`docker compose up -d postgres`); skipped when unset |
 
 ---
 
@@ -332,8 +350,11 @@ What the tests guarantee:
   shared draws, knock-in plus knock-out equals the vanilla and notes stay within
   their possible redemptions.
 - The core library does no I/O, reads no clock and keeps no global state (checked
-  on every module).
+  on every module); every package imports only the layers below it.
 - Any API result can be reproduced exactly from its lineage.
+- Quotes follow their lifecycle: one human decision each, a retry with the same
+  idempotency key never makes a second quote, and every change is in the
+  append-only audit log (same tests on the in-memory and Postgres stores).
 - The AI can't approve quotes, and a made-up number in an answer is blocked.
 
 CI (GitHub Actions) runs lint, types, tests and the fast eval suite (replaying recorded
@@ -434,7 +455,7 @@ deskgraph/
 | Milestone | Dates | Scope | State |
 |---|---|---|---|
 | M1 Pricing core | 2026-11-26 → 2026-12-09 | Black-Scholes, Monte Carlo, greeks, CI, benchmarks | **Done** 2026-11-28: market inputs, instruments, Black-Scholes, Monte Carlo, bump greeks, property tests, benchmarks; CI green on GitHub; daily capture running |
-| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | **In progress**: RFQ schema, 20 labelled RFQs, field-accuracy eval, RFQ parser on Bedrock with rules, follow-ups and replay done |
+| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | **In progress**: RFQ schema, 20 labelled RFQs, field-accuracy eval, RFQ parser on Bedrock with rules, follow-ups and replay done; API with `/price`, quotes, human approval, lineage, idempotency and audit log on Postgres done |
 | M3 Data, vol and risk | 2026-12-31 → 2027-01-13 | Snapshots, SVI, dependency graph, risk, P&L explain, extraction, RAG | Not started |
 | M4 Polish | 2027-01-14 → 2027-01-20 | Docker, Terraform deploy, ADRs, results, demo | Not started |
 

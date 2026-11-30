@@ -17,6 +17,23 @@ jobs:
     name: Lint, types, tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Postgres for the quote store tests (D-32); without it they skip.
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: deskgraph
+          POSTGRES_PASSWORD: deskgraph
+          POSTGRES_DB: deskgraph
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U deskgraph -d deskgraph"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    env:
+      DESKGRAPH_TEST_DATABASE_URL: postgresql://deskgraph:deskgraph@127.0.0.1:5432/deskgraph
     steps:
       - uses: actions/checkout@v5
 
