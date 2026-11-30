@@ -148,7 +148,7 @@ def test_rule_problems_become_a_follow_up_even_when_complete() -> None:
 
 
 def test_unstated_knock_in_monitoring_is_not_asked_for() -> None:
-    # It defaults to at maturity when the RFQ becomes an instrument (P-22).
+    # It defaults to at maturity when the RFQ becomes an instrument (D-42).
     assert NOTE.knock_in_monitoring is None
     assert parse_rfq("text", FakeModel(NOTE)) == NOTE
     assert KnockInMonitoring.AT_MATURITY.value == "at_maturity"

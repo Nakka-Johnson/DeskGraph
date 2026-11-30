@@ -50,7 +50,7 @@ Contents: [System context](#1-system-context) ·
  └────────────────────────────────────────────────────────────────────────┘
 ```
 
-**Actors and what they may do** (Proposed, see [P-08](#open-questions-and-proposals)):
+**Actors and what they may do** (Agreed, D-35):
 
 | Role | Typical request | Can create quotes | Can approve quotes |
 |---|---|---|---|
@@ -136,7 +136,7 @@ never imports `data/`.
 | `ai/harness.py` | Agent loop with limits and tracing | `run_agent(task, role) -> FinalAnswer` | M2 |
 | `ai/rfq.py` | RFQ schema, parser, rules, follow-ups | `RFQ`, `missing_fields(rfq)`, `required_fields(product)` (step 1); `SYSTEM_PROMPT`, `extract_rfq(text, model)`, `check_rules(rfq)`, `parse_rfq(text, model) -> RFQ \| FollowUp` (step 2) | M2 |
 | `ai/guardrails.py` | Number check, PII mask, injection screen, allow-list | `check_numbers(...)`, `mask_pii(...)`, `screen_chunk(...)` | M2 |
-| `ai/chat.py` | CLI chat for a chosen role | `python -m deskgraph.ai.chat --role sales` | M2 (Proposed, P-07) |
+| `ai/chat.py` | CLI chat for a chosen role | `python -m deskgraph.ai.chat --role sales` | M2 (Agreed, D-39) |
 | `ai/termsheets.py` | PDF to typed instrument with confidence | `extract(pdf_path) -> Extraction` | M3 |
 | `ai/rag/` | Chunking, BM25 + dense, RRF, reranker | `search(query, role) -> list[Chunk]` | M3 |
 | `scripts/capture_chain.py` | Daily raw chain capture (standalone) | `uv run scripts/capture_chain.py [TICKERS]` | Built |
@@ -275,7 +275,7 @@ Every transition writes an audit event in the same transaction. A repeated
 second one; the same key with a different request is a 409. Only a pending quote
 changes state, so each quote gets one decision. Expiry is applied when a pending
 quote past its end of day is next read or decided, recorded by `system` at the
-expiry time (P-23).
+expiry time (D-43).
 
 ---
 
@@ -499,7 +499,7 @@ Eight weeks from 2026-11-26. Each milestone ends in a demo and measured results.
 ### M2 steps (planned)
 
 1. RFQ Pydantic model, 20 labelled RFQs, field-accuracy eval (before the parser). **Done** 2026-11-28.
-2. RFQ parser with structured output on Claude, business rules, follow-ups. **Done** 2026-11-30: first live run on `claude-haiku-5-5` (Claude API, D-34) gave field accuracy 99.3% and follow-up accuracy 95.0% (`evals/results/rfq_fast_live.json`); recordings and baseline committed; CI replays them with the gate. The one miss, rfq-008, is open as P-24.
+2. RFQ parser with structured output on Claude, business rules, follow-ups. **Done** 2026-11-30: first live run on `claude-haiku-5-5` (Claude API, D-34) gave field accuracy 99.3% and follow-up accuracy 95.0% (`evals/results/rfq_fast_live.json`); recordings and baseline committed; CI replays them with the gate. The one miss, rfq-008, is kept as labelled (D-44); the "Nm" rule is open as P-24.
 3. FastAPI `POST /price`, `POST /quotes`, `GET /quotes/{id}`, `POST /quotes/{id}/approve` with lineage, idempotency, audit log; Postgres via Compose; layer import test. **Done** 2026-11-30.
 4. MCP server with `price_instrument`, `compute_greeks`, `create_quote`. **Done** 2026-11-30 (stdio; tested end to end against the API in-process).
 5. Harness with limits, typed final answer, Langfuse; number-check guardrail with a test that blocks a made-up number.
@@ -574,6 +574,12 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-36 | MCP tool inputs are Pydantic models in `ai/tool_schemas.py`, mirroring the API's request models; a contract test checks fields, required fields, allowed values, and that valid tool input passes the API unchanged | The layer rule keeps `ai/` off `api/` (D-33); the model gets precise schemas and early errors | Loose JSON validated only by the API | Agreed, 2026-11-30 |
 | D-37 | `create_quote` derives its `Idempotency-Key` from the MCP session id and the canonical request (sha256) | A retried tool call never makes a second quote, and the model never handles keys | The model supplying a key | Agreed, 2026-11-30 |
 | D-38 | Runtime deps `mcp` (official MCP SDK, 2.x) and `httpx2` (declared directly for the API client; both `anthropic` and `mcp` already use it) | D-06 names the official SDK; declaring httpx2 stops our client depending on a transitive install | A hand-written MCP server; httpx (a second HTTP stack) | Agreed, 2026-11-30 |
+| D-39 | Copilot entry points: a CLI chat (`python -m deskgraph.ai.chat --role …`) running our own harness, plus the MCP server for desktop clients; no web UI (was P-07) | The harness, guardrails and evals cover the CLI path; MCP serves Claude Desktop and Claude Code with the same tools | MCP only; a web UI (out of scope) | Agreed, 2026-11-30 |
+| D-40 | Labelling: start with 30 public KIDs and grow if time allows; grow the RFQ set in steps of 20 towards 200 (was P-12) | Keeps labelling from squeezing M3 | The SPEC's full amounts from the start | Agreed, 2026-11-30 |
+| D-41 | Bump sizes near limits: the time bump shrinks to half the time to the first date ahead (expiry or first observation) and the vol bump to half the vol, so no date moves into the past and vol stays positive (was P-21; built M1 step 5) | Greeks stay defined for near-expiry and low-vol trades | Refusing greeks near those limits | Agreed, 2026-11-30 |
+| D-42 | RFQ conventions (was P-22; built M2 steps 1–2): coupon stored per annum (a per-period quote is multiplied up); strikes and levels as fractions of spot; unstated knock-in monitoring defaults to at maturity and the default is shown to the user; in or out is never inferred from a barrier level; desk rules: a down barrier below 100%, an up barrier above it, and at least one observation date within the tenor | One unambiguous reading of desk shorthand; checked by code, not the model | Asking for knock-in monitoring every time | Agreed, 2026-11-30 |
+| D-43 | API details (was P-23; built M2 step 3): the server prices every quote and the request has no price field; a pending quote expires at midnight UTC after creation, applied when next read or decided and recorded by `system` at the expiry time; idempotency keys are global and a key reused for a different request is a 409; `/price` takes market inputs inline until M3 snapshots, with Monte Carlo settings limited to `n_paths` and `seed`; one `/approve` endpoint takes `approved` or `rejected`; `GET /quotes/{id}` added; `/price` needs no role header | No caller or model ever supplies a price; lineage alone reproduces a price; no scheduler needed yet | Expiry at the New York close; per-user keys; separate `/reject` | Agreed, 2026-11-30 |
+| D-44 | RFQ eval miss rfq-008 stays as labelled and the targets stay (D-26); no prompt change for a single case. The general "Nm" rule waits for more cases (P-24) | Tuning to one case overfits and could cause wrong guesses on "6m" tenors | Prompt rule now; relabelling the case | Agreed, 2026-11-30 |
 
 ---
 
@@ -584,15 +590,10 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | P-03 | "Unexplained under 5%" is unstable when total P&L is near zero | Measure unexplained against gross P&L (sum of absolute explained terms), and report the absolute amount too | M3 step 5 |
 | P-04 | Number check would block numbers the user typed | Allow tool outputs, retrieved chunks and the user's own request; tolerate formatting and stated rounding | M2 step 5 |
 | P-06 | Self-hosted Langfuse v3 needs ClickHouse, Redis and blob storage | Use Langfuse Cloud free tier; keep a self-host profile optional | M2 step 5 |
-| P-07 | Copilot entry point | CLI chat (`python -m deskgraph.ai.chat --role …`) plus MCP for desktop clients; no web UI | M2 step 2 |
 | P-11 | AWS cost | Deploy for the demo, record it, `terraform destroy` | M4 step 1 |
-| P-12 | Labelling load (50–100 KIDs, 50 answers, 200 RFQs, 100 RAG questions) | Start with 30 KIDs and grow if time allows; build RFQ set in steps of 20 | M2 step 1 |
 | P-13 | Targets for metrics without one in the SPEC (RFQ accuracy, task success, recall@10, extraction accuracy, p95 latency, cost per query) | Set each target before its first measurement and record it here (RFQ targets set: D-26) | Before each first measurement |
 | P-19 | Past path state of seasoned autocallables: an earlier knock-in and observation dates already passed | Add a `knocked_in` flag and drop past observations when P&L explain ages positions between snapshots | M3 (P&L explain) |
-| P-22 | RFQ conventions | Coupon stored per annum (a per-period quote is multiplied up); strikes and levels as fractions of spot; knock-in monitoring defaults to at maturity when unstated and the default is shown to the user; barrier type must be stated (in or out is never inferred from the level); desk rules: a down barrier below 100% and an up barrier above it, and at least one observation date within the tenor (added in step 2). Built this way in M2 step 1; confirm | Now |
-| P-21 | Bump sizes near limits: the time bump shrinks to half the time to the first date ahead (expiry or first observation) and the vol bump to half the vol, so no date moves into the past and vol stays positive | Built this way in M1 step 5; confirm | Now |
-| P-24 | RFQ eval miss rfq-008: "…coupon 7% pa, 4m" was left without a notional and the model asked for it, so follow-up accuracy is 95.0% against the 100% target (D-26). Desk shorthand uses "6m" for six months as well as for 6 million, so the model asked rather than guessed | Keep the label and the target; don't tune the prompt to one case. Grow the RFQ set (step 6) with more bare amounts and month tenors, then decide on a general rule for "Nm" with the evidence | M2 step 6 |
-| P-23 | API details not fixed by the SPEC | (1) The server prices every quote from its request, which has no price field. (2) A quote expires at midnight UTC after creation, applied when it is next read or decided, recorded by `system` at the expiry time (a scheduled sweep can come later). (3) Idempotency keys are global, not per user; the same key with a different request is a 409. (4) `/price` takes market inputs inline until M3 snapshots; Monte Carlo settings expose only `n_paths` and `seed`, the rest being fixed by the engine version, so the lineage is enough to reproduce a price. (5) One endpoint takes the decision, `approved` or `rejected`, as the SPEC lists only `/approve`; `GET /quotes/{id}` added. (6) `/price` needs no role header. Built this way in M2 step 3; confirm | Now |
+| P-24 | How to read a bare "Nm" in an RFQ (4 million, or 4 months?). Desk shorthand uses both; today the model asks when unsure (rfq-008) | Grow the RFQ set with bare amounts and month tenors, then set a general rule from that evidence, never from one case | M2 step 6 |
 
 When a proposal is confirmed, move it to the decision log with the date.
 
@@ -604,7 +605,7 @@ When a proposal is confirmed, move it to the decision log with the date.
 |---|---|---|
 | Yahoo changes or blocks the unofficial endpoint | Daily capture stops; M3 data gaps | Capture log checked weekly; failures exit non-zero; fixtures already saved; FRED for rates |
 | Capture misses days (PC off) | Fewer P&L explain days | Task runs when available; any captured pair of consecutive days is enough for the demo |
-| Scope too big for eight weeks | Late or shallow milestones | Build order puts the end-to-end demo first; stretch items stay parked; P-12 trims labelling |
+| Scope too big for eight weeks | Late or shallow milestones | Build order puts the end-to-end demo first; stretch items stay parked; D-40 trims labelling |
 | LLM output varies run to run | Flaky evals, noisy CI | Recorded responses on PRs; thresholds in cases; live nightly run |
 | MC noise in greeks for exotics | Unstable risk numbers | Common random numbers; standard errors on every greek (D-22) |
 | AWS bills | Unexpected cost | Smallest instance sizes; destroy after demo; budget alarm |
