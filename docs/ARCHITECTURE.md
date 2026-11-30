@@ -133,9 +133,10 @@ never imports `data/`.
 | `ai/api_client.py` | HTTP client for the tools; sends role and `agent:<role>` | `DeskApiClient(http, role=…).price(...)`, `.create_quote(...)` | M2 |
 | `ai/tool_schemas.py` | Tool input models mirroring the API's | `InstrumentInput`, `MarketInput`, `MCInput`, `QuoteDetails` | M2 |
 | `ai/models.py` | Model routing and structured output on Claude (Claude API, or Bedrock) | `ModelConfig.from_env()`, `.client()`, `StructuredModel` protocol, `ClaudeModel(model_id, client).extract(system, text, schema)` | M2 |
-| `ai/harness.py` | Agent loop with limits and tracing | `run_agent(task, role) -> FinalAnswer` | M2 |
+| `ai/harness.py` | Agent loop with limits, typed final answer, number check | `run_agent(task, role=, model=, api=, tracer=) -> AgentResult`, `ClaudeAgentModel`, `HarnessLimits`, `FinalAnswer` | M2 |
+| `ai/tracing.py` | Traces of model turns, tool calls, guardrails | `Tracer`, `JsonlTracer`, `LangfuseTracer`, `tracer_from_env()` | M2 |
 | `ai/rfq.py` | RFQ schema, parser, rules, follow-ups | `RFQ`, `missing_fields(rfq)`, `required_fields(product)` (step 1); `SYSTEM_PROMPT`, `extract_rfq(text, model)`, `check_rules(rfq)`, `parse_rfq(text, model) -> RFQ \| FollowUp` (step 2) | M2 |
-| `ai/guardrails.py` | Number check, PII mask, injection screen, allow-list | `check_numbers(...)`, `mask_pii(...)`, `screen_chunk(...)` | M2 |
+| `ai/guardrails.py` | Number check (built); PII mask, injection screen (to build) | `check_numbers(answer, tool_outputs=, user_text=, tool_inputs=, trusted_text=)`, `mask_pii(...)`, `screen_chunk(...)` | M2 (mask), M3 (screen) |
 | `ai/chat.py` | CLI chat for a chosen role | `python -m deskgraph.ai.chat --role sales` | M2 (Agreed, D-39) |
 | `ai/termsheets.py` | PDF to typed instrument with confidence | `extract(pdf_path) -> Extraction` | M3 |
 | `ai/rag/` | Chunking, BM25 + dense, RRF, reranker | `search(query, role) -> list[Chunk]` | M3 |
@@ -369,14 +370,17 @@ plan ─► call tool ─► observe ─► verify ─► answer
 | Limit | Value | Status |
 |---|---|---|
 | Max steps | 8 | Agreed (SPEC) |
-| Per-tool timeout | 30 s | Proposed |
-| Whole-task timeout | 120 s | Proposed |
-| Retries | 3, exponential backoff, transient errors only | Proposed |
-| Final answer | Typed schema; free text alone isn't accepted | Agreed (SPEC) |
-| Tracing | Every model and tool call in Langfuse, with cost and latency | Agreed (SPEC) |
+| Per-tool timeout | 30 s | Agreed, D-47 |
+| Whole-task timeout | 120 s | Agreed, D-47 |
+| Retries | 3, exponential backoff, transient errors only: tool timeouts in the harness; connection errors, 429 and 5xx in the API client | Agreed, D-47 |
+| Final answer | Typed schema (`FinalAnswer`: answer, quote_id) through JSON-schema output; free text alone isn't accepted | Agreed (SPEC) |
+| Tracing | Every model turn (with token usage), tool call and guardrail: Langfuse when keys are set, JSONL files otherwise | Agreed (SPEC), D-46 |
 
 Validation errors from tools go back to the model as observations, so it can
-correct the call; they count towards the step cap.
+correct the call; they count towards the step cap. The harness reaches tools
+only through the session's MCP server (D-48), so the role's tool list and the
+`agent:` user apply. Built in M2 step 5 (`ai/harness.py`); the first live tasks
+on Claude Opus 5.5 answered a pricing request and booked a pending quote.
 
 ### 8.3 Guardrail pipeline
 
@@ -389,9 +393,14 @@ final answer ──► number check ──► typed schema ──► user
                      └── fails ► answer blocked, user told the answer couldn't be verified
 ```
 
-**Number check sources** (Proposed, P-04): tool outputs, retrieved chunks, and the
-user's own request (so "60% knock-in" isn't blocked), with matching that tolerates
-formatting and stated rounding.
+**Number check** (Agreed, D-45; built M2 step 5): every number in the answer must
+come from a tool's output, the arguments of a successful tool call (what was
+priced), the user's own request (so "60% knock-in" isn't blocked), or our own
+prompt and tool descriptions; retrieved chunks join in M3. Matching tolerates
+formatting, percent and k/m/bn scales, a dropped sign, and rounding to the
+precision shown; identifiers (ids, hashes, dates) aren't numbers. A quote id in
+the answer must be one `create_quote` returned. PII masking (M2 step 6) and the
+injection screen (with RAG, M3) are still to build.
 
 ### 8.4 Model routing (Agreed: D-28, D-29, D-34)
 
@@ -457,7 +466,7 @@ prefixed `anthropic.`, region from `AWS_REGION` or the AWS profile).
 ## 11. Deployment
 
 **Local** (M2): `docker compose up` starts the API and Postgres with pgvector.
-Langfuse runs as its cloud free tier or a self-hosted profile (Proposed, P-06).
+Langfuse runs as its cloud free tier when its keys are set; otherwise traces go to JSONL files (D-46).
 
 **AWS** (M4): Terraform in `infra/terraform/`:
 
@@ -502,8 +511,9 @@ Eight weeks from 2026-11-26. Each milestone ends in a demo and measured results.
 2. RFQ parser with structured output on Claude, business rules, follow-ups. **Done** 2026-11-30: first live run on `claude-haiku-5-5` (Claude API, D-34) gave field accuracy 99.3% and follow-up accuracy 95.0% (`evals/results/rfq_fast_live.json`); recordings and baseline committed; CI replays them with the gate. The one miss, rfq-008, is kept as labelled (D-44); the "Nm" rule is open as P-24.
 3. FastAPI `POST /price`, `POST /quotes`, `GET /quotes/{id}`, `POST /quotes/{id}/approve` with lineage, idempotency, audit log; Postgres via Compose; layer import test. **Done** 2026-11-30.
 4. MCP server with `price_instrument`, `compute_greeks`, `create_quote`. **Done** 2026-11-30 (stdio; tested end to end against the API in-process).
-5. Harness with limits, typed final answer, Langfuse; number-check guardrail with a test that blocks a made-up number.
-6. CLI chat; agent-task and injection evals; grow RFQ set towards 200; eval table in README.
+5. Harness with limits, typed final answer, Langfuse; number-check guardrail with a test that blocks a made-up number. **Done** 2026-11-30 (fake-model tests; first live tasks on Opus 5.5 answered and booked a pending quote).
+   PII masking moves to step 6.
+6. CLI chat; PII masking; agent-task and injection evals; grow RFQ set towards 200; eval table in README.
 
 ### M3 steps (planned)
 
@@ -580,6 +590,10 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-42 | RFQ conventions (was P-22; built M2 steps 1–2): coupon stored per annum (a per-period quote is multiplied up); strikes and levels as fractions of spot; unstated knock-in monitoring defaults to at maturity and the default is shown to the user; in or out is never inferred from a barrier level; desk rules: a down barrier below 100%, an up barrier above it, and at least one observation date within the tenor | One unambiguous reading of desk shorthand; checked by code, not the model | Asking for knock-in monitoring every time | Agreed, 2026-11-30 |
 | D-43 | API details (was P-23; built M2 step 3): the server prices every quote and the request has no price field; a pending quote expires at midnight UTC after creation, applied when next read or decided and recorded by `system` at the expiry time; idempotency keys are global and a key reused for a different request is a 409; `/price` takes market inputs inline until M3 snapshots, with Monte Carlo settings limited to `n_paths` and `seed`; one `/approve` endpoint takes `approved` or `rejected`; `GET /quotes/{id}` added; `/price` needs no role header | No caller or model ever supplies a price; lineage alone reproduces a price; no scheduler needed yet | Expiry at the New York close; per-user keys; separate `/reject` | Agreed, 2026-11-30 |
 | D-44 | RFQ eval miss rfq-008 stays as labelled and the targets stay (D-26); no prompt change for a single case. The general "Nm" rule waits for more cases (P-24) | Tuning to one case overfits and could cause wrong guesses on "6m" tenors | Prompt rule now; relabelling the case | Agreed, 2026-11-30 |
+| D-45 | Number check (was P-04): every number in a final answer must match a tool output, an argument of a successful tool call, the user's request, or our own prompt and tool descriptions; formatting, scale, sign and shown-precision rounding tolerated; identifiers skipped; otherwise the whole answer is blocked. Tool arguments and our text were added after the first live run blocked a correct answer (a converted strike, "per 1.00" unit wording) | The model never produces a result (D-03); stating what was priced is not a new result | Tool outputs and user text only (blocked correct answers) | Agreed, 2026-11-30 |
+| D-46 | Tracing (was P-06): a `Tracer` interface; JSONL files in `traces/` by default, Langfuse Cloud when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set. Runtime dep `langfuse` (5.x) | Works with no account; the SPEC's Langfuse when configured; cost per query from token usage | Self-hosted Langfuse v3 (ClickHouse, Redis, blob storage) | Agreed, 2026-11-30 |
+| D-47 | Harness limits: 8 model turns, 30 s per tool call, 120 s per task, 3 retries with exponential backoff (0.5 s doubling) on transient errors only; tool errors return to the model and count as steps | Bounded cost and latency; validation errors are the model's to fix, not to retry | Retrying every error | Agreed, 2026-11-30 |
+| D-48 | The harness calls tools through the session's MCP server in-process, not the API client directly | One path for the CLI chat and desktop clients; role tool lists, schemas and the `agent:` user always apply (D-05, D-35) | Calling the API client from the harness | Agreed, 2026-11-30 |
 
 ---
 
@@ -588,8 +602,6 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | ID | Question | Recommendation | Decide by |
 |---|---|---|---|
 | P-03 | "Unexplained under 5%" is unstable when total P&L is near zero | Measure unexplained against gross P&L (sum of absolute explained terms), and report the absolute amount too | M3 step 5 |
-| P-04 | Number check would block numbers the user typed | Allow tool outputs, retrieved chunks and the user's own request; tolerate formatting and stated rounding | M2 step 5 |
-| P-06 | Self-hosted Langfuse v3 needs ClickHouse, Redis and blob storage | Use Langfuse Cloud free tier; keep a self-host profile optional | M2 step 5 |
 | P-11 | AWS cost | Deploy for the demo, record it, `terraform destroy` | M4 step 1 |
 | P-13 | Targets for metrics without one in the SPEC (RFQ accuracy, task success, recall@10, extraction accuracy, p95 latency, cost per query) | Set each target before its first measurement and record it here (RFQ targets set: D-26) | Before each first measurement |
 | P-19 | Past path state of seasoned autocallables: an earlier knock-in and observation dates already passed | Add a `knocked_in` flag and drop past observations when P&L explain ages positions between snapshots | M3 (P&L explain) |

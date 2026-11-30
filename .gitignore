@@ -31,3 +31,6 @@ Thumbs.db
 # Oracle eval runs only check the pipeline; keep real model results.
 evals/results/*_oracle.json
 evals/results/*_replay.json
+
+# Agent traces (JSONL), written when Langfuse keys are not set
+traces/

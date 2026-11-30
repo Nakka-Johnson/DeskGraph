@@ -30,7 +30,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol, cast, get_args
 
-from anthropic import Anthropic, AnthropicBedrockMantle
+from anthropic import Anthropic, AnthropicBedrockMantle, AsyncAnthropic, AsyncAnthropicBedrockMantle
 from pydantic import BaseModel
 
 Provider = Literal["anthropic", "bedrock"]
@@ -101,18 +101,32 @@ class ModelConfig:
         read by itself.
         """
         if self.provider == "anthropic":
-            values = os.environ if env is None else env
-            key = values.get("ANTHROPIC_API_KEY")
-            if not key:
-                raise ModelConfigError(
-                    "ANTHROPIC_API_KEY is not set: create a key at "
-                    "https://platform.claude.com/settings/keys and set it in your environment"
-                )
-            workspace = values.get("ANTHROPIC_WORKSPACE_ID")
-            headers = {"anthropic-workspace-id": workspace} if workspace else None
+            key, headers = _api_key_and_headers(env)
             return Anthropic(api_key=key, default_headers=headers)
         region = self.aws_region or _profile_region(self.aws_profile)
         return AnthropicBedrockMantle(aws_region=region, aws_profile=self.aws_profile)
+
+    def async_client(
+        self, env: Mapping[str, str] | None = None
+    ) -> AsyncAnthropic | AsyncAnthropicBedrockMantle:
+        """The async counterpart of ``client()``, for the agent harness."""
+        if self.provider == "anthropic":
+            key, headers = _api_key_and_headers(env)
+            return AsyncAnthropic(api_key=key, default_headers=headers)
+        region = self.aws_region or _profile_region(self.aws_profile)
+        return AsyncAnthropicBedrockMantle(aws_region=region, aws_profile=self.aws_profile)
+
+
+def _api_key_and_headers(env: Mapping[str, str] | None) -> tuple[str, dict[str, str] | None]:
+    values = os.environ if env is None else env
+    key = values.get("ANTHROPIC_API_KEY")
+    if not key:
+        raise ModelConfigError(
+            "ANTHROPIC_API_KEY is not set: create a key at "
+            "https://platform.claude.com/settings/keys and set it in your environment"
+        )
+    workspace = values.get("ANTHROPIC_WORKSPACE_ID")
+    return key, ({"anthropic-workspace-id": workspace} if workspace else None)
 
 
 def _profile_region(profile: str | None) -> str | None:

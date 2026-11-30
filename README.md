@@ -301,7 +301,8 @@ Set in `.env` locally (git-ignored; copy `.env.example`), or Secrets Manager on 
 | `DESKGRAPH_MODEL_SMALL` | AI layer | Model for parsing and extraction (default `claude-haiku-5-5`) |
 | `DESKGRAPH_MODEL_LARGE` | AI layer | Model for agent reasoning (default `claude-opus-5-5`) |
 | `OLLAMA_HOST`, `DESKGRAPH_MODEL_LOCAL` | AI layer | Local comparison model |
-| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | AI layer | Tracing |
+| `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_HOST` | AI layer | Tracing in Langfuse; without them traces go to JSONL files |
+| `DESKGRAPH_TRACE_DIR` | AI layer | Where JSONL traces go (default `traces/`) |
 | `FRED_API_KEY` | Data loaders | Rates from FRED |
 | `GIT_SHA` | API | Set at build time for lineage |
 | `DESKGRAPH_TEST_DATABASE_URL` | Tests | Runs the Postgres store tests (`docker compose up -d postgres`); skipped when unset |
@@ -461,7 +462,7 @@ deskgraph/
 | Milestone | Dates | Scope | State |
 |---|---|---|---|
 | M1 Pricing core | 2026-11-26 → 2026-12-09 | Black-Scholes, Monte Carlo, greeks, CI, benchmarks | **Done** 2026-11-28: market inputs, instruments, Black-Scholes, Monte Carlo, bump greeks, property tests, benchmarks; CI green on GitHub; daily capture running |
-| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | **In progress**: RFQ schema, 20 labelled RFQs, field-accuracy eval, RFQ parser on Claude with rules, follow-ups and replay done (first live run: field accuracy 99.3%, follow-ups 95.0%; replay gate in CI); API with `/price`, quotes, human approval, lineage, idempotency and audit log on Postgres done; MCP server with `price_instrument`, `compute_greeks`, `create_quote` per desk role done |
+| M2 AI copilot | 2026-12-10 → 2026-12-30 | API, quotes and approval, MCP, harness, RFQ copilot, guardrails, evals | **In progress**: RFQ schema, 20 labelled RFQs, field-accuracy eval, RFQ parser on Claude with rules, follow-ups and replay done (first live run: field accuracy 99.3%, follow-ups 95.0%; replay gate in CI); API with `/price`, quotes, human approval, lineage, idempotency and audit log on Postgres done; MCP server with `price_instrument`, `compute_greeks`, `create_quote` per desk role done; agent harness with limits, typed answers, tracing and the number check done |
 | M3 Data, vol and risk | 2026-12-31 → 2027-01-13 | Snapshots, SVI, dependency graph, risk, P&L explain, extraction, RAG | Not started |
 | M4 Polish | 2027-01-14 → 2027-01-20 | Docker, Terraform deploy, ADRs, results, demo | Not started |
 

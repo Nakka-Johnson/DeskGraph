@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from typing import Any, cast
 
 import pytest
-from anthropic import Anthropic, AnthropicBedrockMantle
+from anthropic import Anthropic, AnthropicBedrockMantle, AsyncAnthropic, AsyncAnthropicBedrockMantle
 
 from deskgraph.ai.models import (
     DEFAULT_MODELS,
@@ -72,6 +72,19 @@ def test_workspace_id_is_sent_for_an_organisation_wide_key() -> None:
     assert client.default_headers["anthropic-workspace-id"] == "wrkspc_123"
     plain = ModelConfig.from_env({}).client(env={"ANTHROPIC_API_KEY": "test-key"})
     assert "anthropic-workspace-id" not in plain.default_headers
+
+
+def test_async_client_matches_the_provider() -> None:
+    env = {"ANTHROPIC_API_KEY": "test-key", "ANTHROPIC_WORKSPACE_ID": "wrkspc_1"}
+    client = ModelConfig.from_env({}).async_client(env=env)
+    assert isinstance(client, AsyncAnthropic)
+    assert client.default_headers["anthropic-workspace-id"] == "wrkspc_1"
+    bedrock = ModelConfig.from_env(
+        {"DESKGRAPH_PROVIDER": "bedrock", "AWS_REGION": "us-east-1"}
+    ).async_client()
+    assert isinstance(bedrock, AsyncAnthropicBedrockMantle)
+    with pytest.raises(ValueError, match="ANTHROPIC_API_KEY"):
+        ModelConfig.from_env({}).async_client(env={})
 
 
 def test_missing_api_key_is_explained() -> None:
