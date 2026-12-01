@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import logging
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -90,6 +91,9 @@ EVALS = ("rfq", "agent", "injection")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # One line per HTTP call drowns the report; keep warnings and errors only.
+    for name in ("httpx", "httpx2", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
     args = _arguments(argv)
     if args.eval != "rfq":
         return asyncio.run(_main_agent(args))
@@ -200,6 +204,9 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
         parser.error("--record needs --parser live")
     if args.parser == "oracle" and args.eval != "rfq":
         parser.error("--parser oracle exists for the rfq eval only")
+    # Local-model runs must never overwrite the recorded Claude results (D-57).
+    if args.out_dir == str(RESULTS_DIR) and ModelConfig.from_env().provider == "ollama":
+        args.out_dir = str(RESULTS_DIR / "local")
     return args
 
 
@@ -237,7 +244,7 @@ async def _main_agent(args: argparse.Namespace) -> int:
     except ModelConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 3
-    except AnthropicError as exc:
+    except (AnthropicError, ModelRefusalError, ModelOutputError) as exc:
         print(f"error: the model call failed: {exc}", file=sys.stderr)
         return 3
     if args.record:
