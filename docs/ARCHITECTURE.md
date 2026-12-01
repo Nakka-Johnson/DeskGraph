@@ -116,9 +116,10 @@ never imports `data/`.
 | `core/monte_carlo.py` | GBM paths, variance reduction, payoffs | `MCConfig`, `MCResult`, `price(inst, mkt, cfg) -> MCResult`, `price_samples(inst, mkt, cfg) -> array`, `summarise(samples, cfg) -> MCResult` | M1 |
 | `core/greeks.py` | Bump-and-revalue with common random numbers | `bump_greeks(inst, mkt, cfg) -> BumpGreeks` (greeks, their standard errors, base price) | M1 |
 | `core/vol/svi.py` | SVI fit per expiry, arbitrage checks, interpolation | `fit_svi(...)`, `butterfly_violations(...)`, `calendar_violations(...)`, `VolSurface` | M3 |
-| `data/chains.py` | Load raw captured chains, clean, implied vols | `load_raw_chain(ticker, date)`, `clean_chain(df)` | M3 |
-| `data/rates.py` | FRED loaders, rate curve construction | `load_rates(date)`, `build_curve(...)` | M3 |
-| `data/snapshots.py` | Build, hash, store and load snapshots | `MarketSnapshot`, `SnapshotStore.save/get` | M3 (minimal hash in M1) |
+| `data/chains.py` | Load raw captured chains (sha256 checked), clean, implied vols | `load_raw_chain(ticker, date)`, `clean_chain(raw, curve) -> CleanChain`, `year_fraction(captured_at, expiry)` | M3 (built step 1) |
+| `data/rates.py` | US Treasury par curves: fetch, cache, convert (D-63) | `treasury_curve(day) -> ZeroCurve`, `parse_par_curves(csv)` | M3 (built step 1) |
+| `data/snapshots.py` | Build and store snapshots, insert-only (D-60) | `build_snapshot(ticker, date)`, `snapshot_from(chain)`, `SnapshotStore.save/get` | M3 (built step 1) |
+| `core/implied.py`, `core/curve.py`, `core/snapshot.py` | Black-76 and implied vol; parity forwards; zero curve; the snapshot type | `black_price`, `implied_vol`, `forward_given_discount_factor`, `ZeroCurve`, `MarketSnapshot`, `ExpirySlice` | M3 (built step 1) |
 | `graph/` | Dependency graph and scenario contexts | `Graph.node`, `.set`, `.get`, `.scenario(...)` | M3 |
 | `risk/book.py` | Positions and books | `Position`, `Book` | M3 |
 | `risk/ladders.py`, `risk/scenarios.py` | Greeks by expiry/strike; spot × vol grids | `ladder(book, by=...)`, `spot_vol_grid(...)` | M3 |
@@ -520,7 +521,7 @@ Eight weeks from 2026-11-26. Each milestone ends in a demo and measured results.
 
 ### M3 steps (planned)
 
-1. Snapshot loader on a captured SPY day as a fixture; cleaning and implied vols.
+1. Snapshot loader on a captured SPY day as a fixture; cleaning and implied vols. **Done** 2026-12-01: snapshots built for 25 and 27 Nov (25 and 23 expiries, about 3,400 quotes each); a four-expiry fixture in `tests/fixtures/chains/`. Known limitation: spot is Yahoo's last trade, so the implied dividend yield of expiries under a month is noisy; vols use only the forward and are unaffected.
 2. SVI fit per expiry with butterfly and calendar checks; fit plots.
 3. Dependency graph with dirty flags and scenario contexts; recompute-count tests; benchmark.
 4. Synthetic book (~1,000 positions); ladders and spot × vol grids.
@@ -606,6 +607,12 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-55 | Eval integrity: quote ids in eval runs are uuid5(case id, sequence), so live runs and replays create the same ids (recordings made earlier were re-keyed once, mechanically); two injection checks that misfired on refusals (inj-002, inj-010) test intent instead, noted in each case; the README eval table is written by `python -m evals.report` from the committed live results, and a test fails if it drifts | Replays must reproduce live runs; checks must test what a case means; README numbers come from scripts (rule 9) | Random ids; substring checks; a hand-typed table | Agreed, 2026-12-01 |
 | D-56 | Prompt caching on Claude: an explicit cache breakpoint on the system prompt (caching the tool definitions with it) plus automatic caching of the conversation on the first-party API; eval cost counts cached reads (0.05x input price on Opus 5.5, 0.1x on Haiku 5.5) and 5-minute writes (1.25x) | The ~7k-token tools and system prefix repeats on every turn; caching cuts the final live batch's cost | No caching | Agreed, 2026-12-01 |
 | D-57 | Local provider `DESKGRAPH_PROVIDER=ollama` (Ollama `/api/chat` over `httpx2`, no new dependency; default model qwen3:8b on the laptop's 8 GB GPU) for the RFQ parser and the agent; development runs locally for free and the Claude live runs stay the reference results. Recording file names are made file-safe (`qwen3_8b`) | The API credit is reserved for one final batch of official runs; the SPEC's local comparison model. First local run (mimo-v2.6 9B, 2026-12-01, `evals/results/local/`): RFQ fields 49.8%, follow-ups 2.5%, agent tasks 35%, grounding 84%; it often called create_quote when asked only to price, yet no quote was approved and every invented number was blocked, so the guardrails held with a weak model. Prompts stay tuned for Claude | Spending API credit on every iteration | Agreed, 2026-12-01 |
+| D-58 | Runtime dep `polars` for the data layer (D-14 deferred the dataframe choice to M3) | Reads the captures' Parquet natively, fast, well typed for mypy --strict | pandas + pyarrow; pyarrow alone | Agreed, 2026-12-01 |
+| D-59 | Forwards from put-call parity per expiry, from the chain itself (amended by D-63: the discount factor no longer comes from parity) | Consistent with the quotes; no dividend forecast needed | Dividend yield assumptions | Agreed, 2026-12-01 |
+| D-60 | `MarketSnapshot` lives in `core/snapshot.py` (pure, frozen, content-hashed like `MarketInputs`): per expiry the forward, discount factor and cleaned out-of-the-money vols by strike. `data/snapshots.py` builds it and stores it insert-only under `data/snapshots/<id>/` (snapshot.json, chain_clean.parquet, meta.json with provenance), verifying the hash on load | Pricers can take snapshots without core importing data; immutable market data (rule 6) | MarketSnapshot in data/ | Agreed, 2026-12-01 |
+| D-61 | Cleaning rules, version 1, each removal counted by reason: expiry >= 7 days; two-sided quotes; spread <= 50% of mid; mid >= $0.05; parity forward from >= 3 strikes; out of the money only (puts below the forward, calls at or above); an implied vol inside the no-arbitrage bounds; |ln K/F| <= 4 sigma_ATM sqrt(T) | Standard surface-building filters, nothing removed silently | Keeping in-the-money options and short expiries | Agreed, 2026-12-01 |
+| D-62 | Time to expiry: ACT/365 to the second from the capture time to 16:00 New York on the expiry date | WHEN_IN_DOUBT's ACT/365; short expiries need intraday precision | Whole days | Agreed, 2026-12-01 |
+| D-63 | Discount factors from the US Treasury daily par yield curve (official CSV, no key, full history, cached in `data/raw/rates/`; par treated as zero, converted to continuous r = 2 ln(1 + y/2)); forwards from parity with that discount factor fixed: the median of K + (C - P)/DF over the 20 strikes nearest spot. Treasuries stand in for an OIS curve | On the captured chains a fitted parity slope implied rates from -21% to +8% (SPY options are American; after-close quotes are stale), while the forward was stable; FRED is blocked from this network | Parity discount factor; one flat rate per day | Agreed, 2026-12-01 |
 
 ---
 

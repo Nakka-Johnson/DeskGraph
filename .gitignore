@@ -16,6 +16,7 @@ build/
 # Raw market data: large and re-creatable only on the day it was captured,
 # so back it up outside git. Copy chosen days into tests/fixtures/ to commit them.
 data/raw/
+data/snapshots/
 
 # Secrets and local config
 .env
@@ -34,3 +35,6 @@ evals/results/*_replay.json
 
 # Agent traces (JSONL), written when Langfuse keys are not set
 traces/
+
+# Local-model eval results (D-57); the committed results are Claude runs
+evals/results/local/

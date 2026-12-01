@@ -16,6 +16,7 @@ dependencies = [
     "langfuse>=5.2.0",
     "mcp>=2.3.0",
     "numpy>=2.5.5",
+    "polars>=2.2.0",
     "psycopg[binary]>=3.3.9",
     "pydantic>=2.14.4",
     "scipy>=1.18.1",

@@ -25,31 +25,44 @@ import httpx2
 from pydantic import BaseModel, ValidationError
 
 from deskgraph.ai.harness import FinalAnswer, ModelTurn, ToolCall
-from deskgraph.ai.models import ModelOutputError
+from deskgraph.ai.models import ModelConfigError, ModelOutputError
 
 DEFAULT_OLLAMA_HOST = "http://127.0.0.1:11434"
 DEFAULT_LOCAL_MODEL = "qwen3:8b"
 LOCAL_TIMEOUT_SECONDS = 300.0  # a laptop GPU is slow on long prompts
+# Ollama's default context is a few thousand tokens and it silently drops the start
+# of longer prompts; the agent's tools and system prompt alone are about 7k tokens.
+# Thinking is off: on a laptop GPU it made one RFQ take 27.5 s instead of 2.8 s, with no
+# better extraction (measured 2026-12-01 on mimo-v2.6:9b). The parser's prompts are
+# short, so a smaller context keeps more of the model on the GPU.
+AGENT_CONTEXT_TOKENS = 16_384
+PARSER_CONTEXT_TOKENS = 8_192
+AGENT_OPTIONS = {"temperature": 0, "num_ctx": AGENT_CONTEXT_TOKENS}
+PARSER_OPTIONS = {"temperature": 0, "num_ctx": PARSER_CONTEXT_TOKENS}
 FINAL_ANSWER_REQUEST = (
     "Now give your final answer as JSON in the required format, using only numbers "
     "from the tool results or the request."
 )
 
 
-async def _chat(http: httpx2.AsyncClient, body: dict[str, Any]) -> dict[str, Any]:
-    response = await http.post("/api/chat", json=body)
+def _checked(response: httpx2.Response, model: str) -> dict[str, Any]:
+    if response.status_code == 404:
+        raise ModelConfigError(
+            f"Ollama has no model {model!r}: run `ollama pull {model}`, or set "
+            "DESKGRAPH_MODEL_LOCAL to a model from `ollama list`"
+        )
     if response.is_error:
         raise ModelOutputError(f"Ollama returned {response.status_code}: {response.text[:200]}")
     data: dict[str, Any] = response.json()
     return data
+
+
+async def _chat(http: httpx2.AsyncClient, body: dict[str, Any]) -> dict[str, Any]:
+    return _checked(await http.post("/api/chat", json=body), body["model"])
 
 
 def _sync_chat(http: httpx2.Client, body: dict[str, Any]) -> dict[str, Any]:
-    response = http.post("/api/chat", json=body)
-    if response.is_error:
-        raise ModelOutputError(f"Ollama returned {response.status_code}: {response.text[:200]}")
-    data: dict[str, Any] = response.json()
-    return data
+    return _checked(http.post("/api/chat", json=body), body["model"])
 
 
 class OllamaModel:
@@ -74,7 +87,8 @@ class OllamaModel:
                 ],
                 "format": schema.model_json_schema(),
                 "stream": False,
-                "options": {"temperature": 0},
+                "think": False,
+                "options": PARSER_OPTIONS,
             },
         )
         content = data.get("message", {}).get("content", "")
@@ -115,7 +129,8 @@ class OllamaAgentModel:
                 for t in tools
             ],
             "stream": False,
-            "options": {"temperature": 0},
+            "think": False,
+            "options": AGENT_OPTIONS,
         }
         data = await _chat(self._http, body)
         usage = _usage(data)

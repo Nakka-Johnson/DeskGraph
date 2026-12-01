@@ -131,7 +131,8 @@ code, in one change.
 |---|---|
 | Volatility | Decimal per year: 0.20 means 20% |
 | Interest rate, dividend yield | Decimal, continuously compounded, per year |
-| Time | Year fractions in M1. When dates arrive: ACT/365 for pricing |
+| Time | Year fractions in M1. With dates: ACT/365 to the second, options expiring at 16:00 New York (D-62) |
+| Rates for market data | US Treasury par curve as continuous zero rates; forwards from put-call parity (D-63) |
 | Monte Carlo time step | Daily = 1/252 of a year (trading days) |
 | Vanilla and barrier strikes and barrier levels | Absolute prices (e.g. strike 720.0) |
 | RFQ coupon | Per annum as a decimal (`coupon_pa`); 2% quarterly is 0.08; divided by observations per year for the core coupon (D-42) |

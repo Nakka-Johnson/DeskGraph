@@ -158,3 +158,13 @@ def test_live_run_without_an_api_key_exits_3_with_a_hint(
     monkeypatch.delenv("DESKGRAPH_PROVIDER", raising=False)
     assert main(["--parser", "live", "--out-dir", str(tmp_path)]) == 3
     assert "ANTHROPIC_API_KEY" in capsys.readouterr().err
+
+
+def test_local_model_runs_write_to_their_own_folder(monkeypatch: pytest.MonkeyPatch) -> None:
+    """D-57: a local run must never overwrite the recorded Claude results."""
+    from evals.run import RESULTS_DIR, _arguments
+
+    monkeypatch.setenv("DESKGRAPH_PROVIDER", "ollama")
+    assert _arguments(["--parser", "live"]).out_dir == str(RESULTS_DIR / "local")
+    monkeypatch.delenv("DESKGRAPH_PROVIDER")
+    assert _arguments(["--parser", "live"]).out_dir == str(RESULTS_DIR)

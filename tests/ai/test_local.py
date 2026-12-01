@@ -13,7 +13,7 @@ import pytest
 from deskgraph.ai.api_client import DeskApiClient
 from deskgraph.ai.harness import FinalAnswer, run_agent
 from deskgraph.ai.local import OllamaAgentModel, OllamaModel, to_ollama_messages
-from deskgraph.ai.models import ModelConfig
+from deskgraph.ai.models import ModelConfig, ModelConfigError
 from deskgraph.ai.rfq import RFQ, extract_rfq
 from deskgraph.ai.routing import agent_model, structured_model
 from deskgraph.ai.tracing import JsonlTracer
@@ -66,7 +66,8 @@ def test_extract_constrains_the_reply_to_the_schema() -> None:
     (body,) = seen
     assert body["format"] == RFQ.model_json_schema()
     assert body["stream"] is False
-    assert body["options"]["temperature"] == 0
+    assert body["options"] == {"temperature": 0, "num_ctx": 8_192}
+    assert body["think"] is False
     assert [m["role"] for m in body["messages"]] == ["system", "user"]
 
 
@@ -120,6 +121,8 @@ async def test_a_tool_call_becomes_a_tool_use_turn() -> None:
     assert turn.content[0]["type"] == "tool_use"
     assert turn.usage == {"input": 50, "output": 9}
     assert seen[0]["tools"][0]["function"]["parameters"] == {"type": "object"}
+    assert seen[0]["options"]["num_ctx"] == 16_384
+    assert seen[0]["think"] is False
     assert seen[0]["messages"][0] == {"role": "system", "content": "rules"}
 
 
@@ -166,3 +169,12 @@ async def test_the_harness_runs_end_to_end_on_the_local_adapter(tmp_path: Path) 
         )
     assert result.status == "answered", result.reason
     assert result.message == f"The call is worth {price:.4f}."
+
+
+def test_a_missing_model_says_how_to_fix_it() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        return httpx2.Response(404, json={"error": "model 'qwen3:8b' not found"})
+
+    http = httpx2.Client(transport=httpx2.MockTransport(handler), base_url="http://o")
+    with pytest.raises(ModelConfigError, match="ollama pull qwen3:8b"):
+        extract_rfq("1y call on SPY", OllamaModel("qwen3:8b", http))
