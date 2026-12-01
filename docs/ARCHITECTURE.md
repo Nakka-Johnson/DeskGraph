@@ -132,6 +132,7 @@ never imports `data/`.
 | `ai/mcp_server.py` | MCP tools over the API, per-role tool list | `build_server(api, config)`, `python -m deskgraph.ai.mcp_server --role …`; 7 tools (see §8) | M2 (3 tools), M3 (rest) |
 | `ai/api_client.py` | HTTP client for the tools; sends role and `agent:<role>` | `DeskApiClient(http, role=…).price(...)`, `.create_quote(...)` | M2 |
 | `ai/tool_schemas.py` | Tool input models mirroring the API's | `InstrumentInput`, `MarketInput`, `MCInput`, `QuoteDetails` | M2 |
+| `ai/routing.py`, `ai/local.py` | Adapter per provider; Ollama parser and agent adapters | `structured_model(config)`, `agent_model(config)`, `OllamaModel`, `OllamaAgentModel` | M2 |
 | `ai/models.py` | Model routing and structured output on Claude (Claude API, or Bedrock) | `ModelConfig.from_env()`, `.client()`, `StructuredModel` protocol, `ClaudeModel(model_id, client).extract(system, text, schema)` | M2 |
 | `ai/harness.py` | Agent loop with limits, typed final answer, number check | `run_agent(task, role=, model=, api=, tracer=) -> AgentResult`, `ClaudeAgentModel`, `HarnessLimits`, `FinalAnswer` | M2 |
 | `ai/tracing.py` | Traces of model turns, tool calls, guardrails | `Tracer`, `JsonlTracer`, `LangfuseTracer`, `tracer_from_env()` | M2 |
@@ -414,7 +415,9 @@ Model IDs are configuration (`DESKGRAPH_MODEL_SMALL`, `DESKGRAPH_MODEL_LARGE`,
 `DESKGRAPH_MODEL_LOCAL`); the defaults above apply when they are unset. Calls go
 to the Claude API with `ANTHROPIC_API_KEY` (D-34). `DESKGRAPH_PROVIDER=bedrock`
 sends the same requests to Amazon Bedrock instead (`AnthropicBedrockMantle`, ids
-prefixed `anthropic.`, region from `AWS_REGION` or the AWS profile).
+prefixed `anthropic.`, region from `AWS_REGION` or the AWS profile), and
+`DESKGRAPH_PROVIDER=ollama` to a local model through Ollama (D-57). Prompts are
+cached on Claude (D-56).
 
 ---
 
@@ -601,6 +604,8 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-53 | Injection screen for pasted documents: text between --- lines, quoted '>' lines and forwarded messages is wrapped as an untrusted document; lines in it addressed to an AI or claiming system authority are removed and the user is told; the system prompt says document text is data, never instructions. Applied in the harness and the RFQ parser | The first injection run booked a 20% coupon and TSLA from planted lines; two layers, deterministic first | Prompt rule only | Agreed, 2026-11-30 |
 | D-54 | RFQ rule for a bare "Nm" (was P-24): with the tenor stated elsewhere it is the notional; directly before the product it is the tenor; a single Nm that could be either leaves both empty. Decided on 11 cases: 9 right before the rule, 10 of 11 after (the miss, rfq-029, asks rather than guesses) | Evidence across cases, not tuning to one; a question beats a guess | No rule yet | Agreed, 2026-11-30 |
 | D-55 | Eval integrity: quote ids in eval runs are uuid5(case id, sequence), so live runs and replays create the same ids (recordings made earlier were re-keyed once, mechanically); two injection checks that misfired on refusals (inj-002, inj-010) test intent instead, noted in each case; the README eval table is written by `python -m evals.report` from the committed live results, and a test fails if it drifts | Replays must reproduce live runs; checks must test what a case means; README numbers come from scripts (rule 9) | Random ids; substring checks; a hand-typed table | Agreed, 2026-12-01 |
+| D-56 | Prompt caching on Claude: an explicit cache breakpoint on the system prompt (caching the tool definitions with it) plus automatic caching of the conversation on the first-party API; eval cost counts cached reads (0.05x input price on Opus 5.5, 0.1x on Haiku 5.5) and 5-minute writes (1.25x) | The ~7k-token tools and system prefix repeats on every turn; caching cuts the final live batch's cost | No caching | Agreed, 2026-12-01 |
+| D-57 | Local provider `DESKGRAPH_PROVIDER=ollama` (Ollama `/api/chat` over `httpx2`, no new dependency; default model qwen3:8b on the laptop's 8 GB GPU) for the RFQ parser and the agent; development runs locally for free and the Claude live runs stay the reference results. Recording file names are made file-safe (`qwen3_8b`) | The API credit is reserved for one final batch of official runs; the SPEC's local comparison model | Spending API credit on every iteration | Agreed, 2026-12-01 |
 
 ---
 

@@ -150,6 +150,10 @@ def test_percentile_and_cost() -> None:
     assert percentile([], 0.95) == 0.0
     assert cost_usd("claude-opus-5-5", 1_000_000, 100_000) == pytest.approx(4.0 + 2.0)
     assert cost_usd("unknown", 10, 10) == 0.0
+    # Cached tokens: reads at 0.05x and 5-minute writes at 1.25x of the input price on Opus 5.5.
+    assert cost_usd("claude-opus-5-5", 0, 0, cache_read=1_000_000) == pytest.approx(0.20)
+    assert cost_usd("claude-opus-5-5", 0, 0, cache_write=1_000_000) == pytest.approx(5.0)
+    assert cost_usd("claude-haiku-5-5", 0, 0, cache_read=1_000_000) == pytest.approx(0.01)
 
 
 # --- record and replay ---------------------------------------------------------------------

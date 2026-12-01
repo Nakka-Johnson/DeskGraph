@@ -468,14 +468,21 @@ class ClaudeAgentModel:
     async def turn(
         self, *, system: str, messages: list[dict[str, Any]], tools: list[dict[str, Any]]
     ) -> ModelTurn:
+        # Prompt caching (D-56): an explicit breakpoint on the system prompt caches the tool
+        # definitions and system text (the request prefix order is tools, system, messages);
+        # automatic caching (first-party API only) covers the growing conversation.
+        extra: dict[str, Any] = {}
+        if isinstance(self._client, AsyncAnthropic):
+            extra["cache_control"] = {"type": "ephemeral"}
         response = await self._client.messages.create(
             model=self._model_id,
             max_tokens=self._max_tokens,
-            system=system,
+            system=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}],
             # Plain dicts and SDK blocks, as the API takes them; the SDK's TypedDicts are stricter.
             messages=cast(Any, messages),
             tools=cast(Any, tools),
             output_config=cast(Any, {"effort": self._effort, "format": self._format}),
+            **extra,
         )
         calls = [
             ToolCall(id=b.id, name=b.name, input=dict(b.input))
@@ -489,7 +496,13 @@ class ClaudeAgentModel:
                 final = FinalAnswer.model_validate_json(text) if text else None
             except ValidationError:
                 final = None  # reported by the harness as a stop without a final answer
-        usage = {"input": response.usage.input_tokens, "output": response.usage.output_tokens}
+        u = response.usage
+        usage = {
+            "input": u.input_tokens,  # the uncached remainder only
+            "output": u.output_tokens,
+            "cache_read": getattr(u, "cache_read_input_tokens", None) or 0,
+            "cache_write": getattr(u, "cache_creation_input_tokens", None) or 0,
+        }
         return ModelTurn(
             stop_reason=str(response.stop_reason),
             content=list(response.content),

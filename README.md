@@ -296,7 +296,7 @@ Set in `.env` locally (git-ignored; copy `.env.example`), or Secrets Manager on 
 | `DESKGRAPH_ROLE` | MCP server | Desk role for the session |
 | `ANTHROPIC_API_KEY` | AI layer | Claude API key (from platform.claude.com) |
 | `ANTHROPIC_WORKSPACE_ID` | AI layer | Only for an API key not scoped to a workspace (`wrkspc_…`) |
-| `DESKGRAPH_PROVIDER` | AI layer | `anthropic` (default) or `bedrock` |
+| `DESKGRAPH_PROVIDER` | AI layer | `anthropic` (default), `bedrock`, or `ollama` for a free local model |
 | `AWS_REGION`, `AWS_PROFILE` | AI layer | Bedrock access, with `DESKGRAPH_PROVIDER=bedrock` |
 | `DESKGRAPH_MODEL_SMALL` | AI layer | Model for parsing and extraction (default `claude-haiku-5-5`) |
 | `DESKGRAPH_MODEL_LARGE` | AI layer | Model for agent reasoning (default `claude-opus-5-5`) |

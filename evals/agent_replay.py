@@ -18,11 +18,11 @@ from pathlib import Path
 from typing import Any
 
 from deskgraph.ai.harness import AgentModel, FinalAnswer, ModelTurn, ToolCall
-from evals.replay import RECORDINGS_DIR, MissingRecordingError
+from evals.replay import RECORDINGS_DIR, MissingRecordingError, file_safe
 
 
 def turns_path(eval_name: str, model_id: str, root: Path = RECORDINGS_DIR) -> Path:
-    return root / eval_name / f"{model_id}.jsonl"
+    return root / eval_name / f"{file_safe(model_id)}.jsonl"
 
 
 def _sha(value: Any) -> str:

@@ -33,9 +33,8 @@ from typing import Any
 
 from anthropic import AnthropicError
 
-from deskgraph.ai.harness import AgentModel, ClaudeAgentModel
+from deskgraph.ai.harness import AgentModel
 from deskgraph.ai.models import (
-    ClaudeModel,
     ModelConfig,
     ModelConfigError,
     ModelOutputError,
@@ -43,6 +42,7 @@ from deskgraph.ai.models import (
     StructuredModel,
 )
 from deskgraph.ai.rfq import extract_rfq
+from deskgraph.ai.routing import agent_model, structured_model
 from evals.agent import (
     AGENT_TASKS_PATH,
     COST_TARGET_USD,
@@ -68,6 +68,7 @@ from evals.replay import (
     MissingRecordingError,
     RecordingModel,
     ReplayModel,
+    file_safe,
 )
 from evals.rfq import (
     FIELD_ACCURACY_TARGET,
@@ -165,12 +166,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 def _parser(args: argparse.Namespace, cases: Sequence[RFQCase]) -> tuple[str, Parser]:
     if args.parser == "oracle":
         return "oracle", oracle_parser(cases)
-    path = Path(args.recordings_dir) / "rfq" / f"{args.model}.jsonl"
+    path = Path(args.recordings_dir) / "rfq" / f"{file_safe(args.model)}.jsonl"
     model: StructuredModel
     if args.parser == "replay":
         model = ReplayModel(path)
     else:
-        model = ClaudeModel(args.model, ModelConfig.from_env().client())
+        model = structured_model(ModelConfig.from_env(), args.model)
         if args.record:
             model = RecordingModel(model, path)
     return model.model_id, lambda text: extract_rfq(text, model)
@@ -213,11 +214,7 @@ async def _main_agent(args: argparse.Namespace) -> int:
     path = turns_path(name, model_id, Path(args.recordings_dir))
     entries = load_recordings(path)
     try:
-        live = (
-            ClaudeAgentModel(model_id, ModelConfig.from_env().async_client())
-            if args.parser == "live"
-            else None
-        )
+        live = agent_model(ModelConfig.from_env(), model_id) if args.parser == "live" else None
 
         def model_for(case_id: str) -> AgentModel:
             if live is None:

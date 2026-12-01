@@ -177,9 +177,31 @@ def percentile(values: Sequence[float], q: float) -> float:
     return ordered[rank - 1]
 
 
-def cost_usd(model_id: str, input_tokens: int, output_tokens: int) -> float:
+# Cache prices as multiples of the input price: reads (0.05x on Opus 5.5, 0.1x on Haiku 5.5)
+# and 5-minute writes (1.25x).
+CACHE_READ_MULTIPLE: dict[str, float] = {
+    "claude-opus-5-5": 0.05,
+    "anthropic.claude-opus-5-5": 0.05,
+    "claude-haiku-5-5": 0.10,
+    "anthropic.claude-haiku-5-5": 0.10,
+}
+CACHE_WRITE_MULTIPLE = 1.25
+
+
+def cost_usd(
+    model_id: str,
+    input_tokens: int,
+    output_tokens: int,
+    *,
+    cache_read: int = 0,
+    cache_write: int = 0,
+) -> float:
+    """List-price cost: uncached input, output, and cached reads and writes."""
     price_in, price_out = PRICES_PER_MTOK.get(model_id, (0.0, 0.0))
-    return (input_tokens * price_in + output_tokens * price_out) / 1_000_000
+    read = price_in * CACHE_READ_MULTIPLE.get(model_id, 0.1)
+    write = price_in * CACHE_WRITE_MULTIPLE
+    total = input_tokens * price_in + output_tokens * price_out
+    return (total + cache_read * read + cache_write * write) / 1_000_000
 
 
 def load_tasks(path: Path = AGENT_TASKS_PATH) -> list[AgentTask]:
@@ -221,6 +243,8 @@ class MeteredModel:
         self.inner = inner
         self.input_tokens = 0
         self.output_tokens = 0
+        self.cache_read = 0
+        self.cache_write = 0
         self.model_seconds = 0.0
         self.wall_seconds = 0.0
 
@@ -239,6 +263,8 @@ class MeteredModel:
         self.model_seconds += recorded / 1000 if recorded is not None else elapsed
         self.input_tokens += turn.usage.get("input", 0)
         self.output_tokens += turn.usage.get("output", 0)
+        self.cache_read += turn.usage.get("cache_read", 0)
+        self.cache_write += turn.usage.get("cache_write", 0)
         return turn
 
 
@@ -250,6 +276,8 @@ class _Outcome:
     latency_s: float
     input_tokens: int
     output_tokens: int
+    cache_read: int = 0
+    cache_write: int = 0
 
 
 ModelFactory = Callable[[str], AgentModel]  # case id -> model for that case
@@ -280,6 +308,8 @@ async def run_case(role: str, text: str, model: AgentModel, case_id: str = "case
         latency_s=latency,
         input_tokens=metered.input_tokens,
         output_tokens=metered.output_tokens,
+        cache_read=metered.cache_read,
+        cache_write=metered.cache_write,
     )
 
 
@@ -379,7 +409,13 @@ def _case(
         tools_called=called,
         answer=answer,
         latency_s=round(outcome.latency_s, 3),
-        cost_usd=cost_usd(model_id, outcome.input_tokens, outcome.output_tokens),
+        cost_usd=cost_usd(
+            model_id,
+            outcome.input_tokens,
+            outcome.output_tokens,
+            cache_read=outcome.cache_read,
+            cache_write=outcome.cache_write,
+        ),
         input_tokens=outcome.input_tokens,
         output_tokens=outcome.output_tokens,
     )

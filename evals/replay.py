@@ -22,12 +22,17 @@ from deskgraph.ai.models import StructuredModel
 RECORDINGS_DIR = Path(__file__).parent / "recordings"
 
 
+def file_safe(model_id: str) -> str:
+    """A model id usable as a file name on every OS (qwen3:8b -> qwen3_8b)."""
+    return model_id.replace(":", "_").replace("/", "_")
+
+
 class MissingRecordingError(LookupError):
     """Replay was asked for a request that was never recorded."""
 
 
 def recordings_path(eval_name: str, model_id: str) -> Path:
-    return RECORDINGS_DIR / eval_name / f"{model_id}.jsonl"
+    return RECORDINGS_DIR / eval_name / f"{file_safe(model_id)}.jsonl"
 
 
 def recording_key(model_id: str, system: str, text: str, schema: type[BaseModel]) -> str:

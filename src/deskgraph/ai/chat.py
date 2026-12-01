@@ -20,9 +20,10 @@ from collections.abc import Awaitable, Callable, Sequence
 import httpx2
 
 from deskgraph.ai.api_client import DeskApiClient
-from deskgraph.ai.harness import AgentSession, ClaudeAgentModel
+from deskgraph.ai.harness import AgentSession
 from deskgraph.ai.mcp_server import API_TIMEOUT_SECONDS, config_from
 from deskgraph.ai.models import ModelConfig, ModelConfigError
+from deskgraph.ai.routing import agent_model
 from deskgraph.ai.tracing import tracer_from_env
 
 EXIT_WORDS = frozenset({"exit", "quit", ":q"})
@@ -60,7 +61,7 @@ async def _main(argv: Sequence[str]) -> int:
     config = config_from(argv, os.environ)
     models = ModelConfig.from_env()
     try:
-        model = ClaudeAgentModel(models.large, models.async_client())
+        model = agent_model(models)
     except ModelConfigError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2

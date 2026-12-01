@@ -4,7 +4,8 @@ Routes (decision D-29): a small model parses and extracts, a large one reasons
 in the agent harness. Provider and models are set by environment variable, so
 they change without a code change (D-34):
 
-    DESKGRAPH_PROVIDER      anthropic (default) or bedrock
+    DESKGRAPH_PROVIDER      anthropic (default), bedrock, or ollama (local, D-57)
+    DESKGRAPH_MODEL_LOCAL   ollama model, default qwen3:8b; OLLAMA_HOST its server
     DESKGRAPH_MODEL_SMALL   default claude-haiku-5-5 (Bedrock: anthropic.claude-haiku-5-5)
     DESKGRAPH_MODEL_LARGE   default claude-opus-5-5  (Bedrock: anthropic.claude-opus-5-5)
     ANTHROPIC_API_KEY       Claude API key (provider anthropic)
@@ -33,12 +34,13 @@ from typing import Literal, Protocol, cast, get_args
 from anthropic import Anthropic, AnthropicBedrockMantle, AsyncAnthropic, AsyncAnthropicBedrockMantle
 from pydantic import BaseModel
 
-Provider = Literal["anthropic", "bedrock"]
+Provider = Literal["anthropic", "bedrock", "ollama"]
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
 DEFAULT_MODELS: dict[Provider, tuple[str, str]] = {
     "anthropic": ("claude-haiku-5-5", "claude-opus-5-5"),
     "bedrock": ("anthropic.claude-haiku-5-5", "anthropic.claude-opus-5-5"),
+    "ollama": ("qwen3:8b", "qwen3:8b"),  # one local model for both; DESKGRAPH_MODEL_LOCAL
 }
 """(small, large) model ids per provider; Bedrock ids carry an ``anthropic.`` prefix."""
 
@@ -73,21 +75,27 @@ class ModelConfig:
     large: str
     aws_region: str | None
     aws_profile: str | None
+    ollama_host: str = "http://127.0.0.1:11434"
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] | None = None) -> ModelConfig:
         values = os.environ if env is None else env
         name = values.get("DESKGRAPH_PROVIDER", "anthropic")
         if name not in get_args(Provider):
-            raise ModelConfigError(f"DESKGRAPH_PROVIDER must be anthropic or bedrock, got {name!r}")
+            raise ModelConfigError(
+                f"DESKGRAPH_PROVIDER must be anthropic, bedrock or ollama, got {name!r}"
+            )
         provider = cast(Provider, name)
         small, large = DEFAULT_MODELS[provider]
+        if provider == "ollama":
+            small = large = values.get("DESKGRAPH_MODEL_LOCAL", small)
         return cls(
             provider=provider,
             small=values.get("DESKGRAPH_MODEL_SMALL", small),
             large=values.get("DESKGRAPH_MODEL_LARGE", large),
             aws_region=values.get("AWS_REGION"),
             aws_profile=values.get("AWS_PROFILE"),
+            ollama_host=values.get("OLLAMA_HOST", "http://127.0.0.1:11434"),
         )
 
     def client(self, env: Mapping[str, str] | None = None) -> ClaudeClient:
