@@ -1,0 +1,941 @@
+{
+ "ticker": "SPY",
+ "target_rmse_vol_pts": 0.5,
+ "days": [
+  {
+   "trade_date": "2026-11-25",
+   "snapshot_id": "sha256:45b3aa35c015ae5503869381f15d9dc237c54c78a0ab074852d593dd72f4c96d",
+   "expiries": [
+    {
+     "expiry": "2026-12-03",
+     "expiry_years": 0.021314,
+     "points": 80,
+     "rmse_vol_pts": 0.3082,
+     "rmse_all_quotes_vol_pts": 0.3082,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.1647,
+     "params": {
+      "a": -0.007150537841565169,
+      "b": 32.07431136576712,
+      "rho": 0.9989999999901631,
+      "m": 0.1874164026998941,
+      "sigma": 0.005406277920452535
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-04",
+     "expiry_years": 0.024054,
+     "points": 91,
+     "rmse_vol_pts": 0.2866,
+     "rmse_all_quotes_vol_pts": 0.2866,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.2588,
+     "params": {
+      "a": -0.004834247530873232,
+      "b": 33.00211277896684,
+      "rho": 0.9989999999996311,
+      "m": 0.1466884765029151,
+      "sigma": 0.0037833567582920137
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-07",
+     "expiry_years": 0.032273,
+     "points": 111,
+     "rmse_vol_pts": 0.2682,
+     "rmse_all_quotes_vol_pts": 0.2682,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.089,
+     "params": {
+      "a": -0.009812013718193187,
+      "b": 40.69918975873394,
+      "rho": 0.9989999999999059,
+      "m": 0.20151171994756467,
+      "sigma": 0.005847539901211848
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-08",
+     "expiry_years": 0.035012,
+     "points": 26,
+     "rmse_vol_pts": 0.0969,
+     "rmse_all_quotes_vol_pts": 0.0969,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.2166,
+     "params": {
+      "a": -0.003556137785490685,
+      "b": 12.934014197263311,
+      "rho": 0.9973804804633839,
+      "m": 0.13222142820118568,
+      "sigma": 0.004804103993568868
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-11",
+     "expiry_years": 0.043232,
+     "points": 125,
+     "rmse_vol_pts": 0.2734,
+     "rmse_all_quotes_vol_pts": 0.2734,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.0384,
+     "params": {
+      "a": -0.014918369895374331,
+      "b": 46.28980195675414,
+      "rho": 0.9988188316928588,
+      "m": 0.22325959341655474,
+      "sigma": 0.0072064472333690545
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-18",
+     "expiry_years": 0.06241,
+     "points": 154,
+     "rmse_vol_pts": 0.3181,
+     "rmse_all_quotes_vol_pts": 0.3181,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.2796,
+     "params": {
+      "a": -0.004007616226098778,
+      "b": 0.06305203803694057,
+      "rho": 0.08460162080787102,
+      "m": 0.09019209632831719,
+      "sigma": 0.091669735471932
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-24",
+     "expiry_years": 0.078848,
+     "points": 102,
+     "rmse_vol_pts": 0.2986,
+     "rmse_all_quotes_vol_pts": 0.2986,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.9016,
+     "params": {
+      "a": -0.024930032162132434,
+      "b": 25.402226266033495,
+      "rho": 0.9970887194492551,
+      "m": 0.27172593033332065,
+      "sigma": 0.013880800759494199
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-31",
+     "expiry_years": 0.098026,
+     "points": 257,
+     "rmse_vol_pts": 0.2774,
+     "rmse_all_quotes_vol_pts": 0.2774,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.197,
+     "params": {
+      "a": -0.020292535595774017,
+      "b": 0.1961658188922497,
+      "rho": 0.6011859891553467,
+      "m": 0.2085865484434604,
+      "sigma": 0.14406945252867628
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-01-15",
+     "expiry_years": 0.139122,
+     "points": 68,
+     "rmse_vol_pts": 0.2428,
+     "rmse_all_quotes_vol_pts": 0.2428,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.4624,
+     "params": {
+      "a": -0.08184536746997238,
+      "b": 14.435067415126145,
+      "rho": 0.991798271444151,
+      "m": 0.4726239930961217,
+      "sigma": 0.046061825886432
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-01-29",
+     "expiry_years": 0.177478,
+     "points": 211,
+     "rmse_vol_pts": 0.2308,
+     "rmse_all_quotes_vol_pts": 0.2308,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.8036,
+     "params": {
+      "a": -0.02357369841846232,
+      "b": 0.14992660113292983,
+      "rho": 0.29310941345111274,
+      "m": 0.18127082133173592,
+      "sigma": 0.19115066526364882
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-02-19",
+     "expiry_years": 0.235012,
+     "points": 84,
+     "rmse_vol_pts": 0.2479,
+     "rmse_all_quotes_vol_pts": 0.2479,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.4683,
+     "params": {
+      "a": -0.14489342852814283,
+      "b": 8.588689880821883,
+      "rho": 0.9817198757407394,
+      "m": 0.616978723870952,
+      "sigma": 0.09160508777731832
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-02-26",
+     "expiry_years": 0.25419,
+     "points": 166,
+     "rmse_vol_pts": 0.1703,
+     "rmse_all_quotes_vol_pts": 0.1703,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.6644,
+     "params": {
+      "a": -0.008172209763383027,
+      "b": 0.0944061589379995,
+      "rho": -0.10105130759719654,
+      "m": 0.12717863605530053,
+      "sigma": 0.14166915277097195
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-03-19",
+     "expiry_years": 0.311611,
+     "points": 103,
+     "rmse_vol_pts": 0.2776,
+     "rmse_all_quotes_vol_pts": 0.2776,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.6231,
+     "params": {
+      "a": -0.03819292240802302,
+      "b": 0.15823277343923337,
+      "rho": 0.07043361255192725,
+      "m": 0.1830483485081831,
+      "sigma": 0.28263307522037656
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-03-31",
+     "expiry_years": 0.344487,
+     "points": 179,
+     "rmse_vol_pts": 0.282,
+     "rmse_all_quotes_vol_pts": 0.8601,
+     "off_smile_quotes": 5,
+     "off_smile_log_moneyness": [
+      -0.22346,
+      -0.19957,
+      -0.19452,
+      -0.15989,
+      -0.09404
+     ],
+     "max_error_vol_pts": 2.4058,
+     "params": {
+      "a": -0.12844911722919064,
+      "b": 0.545491198439391,
+      "rho": 0.6785763883703191,
+      "m": 0.4834397396569536,
+      "sigma": 0.337529233072536
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-04-16",
+     "expiry_years": 0.388323,
+     "points": 103,
+     "rmse_vol_pts": 0.2402,
+     "rmse_all_quotes_vol_pts": 0.2402,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.4913,
+     "params": {
+      "a": -0.20488008109432626,
+      "b": 5.24736427854633,
+      "rho": 0.9630246613498333,
+      "m": 0.718049952298762,
+      "sigma": 0.15028761929372714
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-04-30",
+     "expiry_years": 0.426679,
+     "points": 145,
+     "rmse_vol_pts": 0.114,
+     "rmse_all_quotes_vol_pts": 0.114,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.5076,
+     "params": {
+      "a": -0.007695254004424659,
+      "b": 0.11269823361395746,
+      "rho": -0.08223796634317782,
+      "m": 0.1643313703418856,
+      "sigma": 0.14093128122829607
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-06-17",
+     "expiry_years": 0.558186,
+     "points": 127,
+     "rmse_vol_pts": 0.2868,
+     "rmse_all_quotes_vol_pts": 0.2868,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.8755,
+     "params": {
+      "a": -0.2557968407758323,
+      "b": 0.8904962569482502,
+      "rho": 0.7416059707677506,
+      "m": 0.7182883122241093,
+      "sigma": 0.4461296393232873
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-06-30",
+     "expiry_years": 0.593802,
+     "points": 172,
+     "rmse_vol_pts": 0.1534,
+     "rmse_all_quotes_vol_pts": 1.3109,
+     "off_smile_quotes": 10,
+     "off_smile_log_moneyness": [
+      -0.08768,
+      -0.08023,
+      -0.0699,
+      -0.05388,
+      -0.03953,
+      -0.03811,
+      -0.03385,
+      -0.03243,
+      -0.02679,
+      -0.02258
+     ],
+     "max_error_vol_pts": 0.538,
+     "params": {
+      "a": -0.004337001412135822,
+      "b": 0.10617817343088227,
+      "rho": -0.26544816411945105,
+      "m": 0.1724079362140015,
+      "sigma": 0.15072145886628924
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-09-17",
+     "expiry_years": 0.810241,
+     "points": 151,
+     "rmse_vol_pts": 0.3321,
+     "rmse_all_quotes_vol_pts": 0.3321,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.7222,
+     "params": {
+      "a": -0.3736212984026132,
+      "b": 2.599036373597,
+      "rho": 0.899474928085259,
+      "m": 0.9755826724127266,
+      "sigma": 0.3426011233513828
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-09-30",
+     "expiry_years": 0.845857,
+     "points": 173,
+     "rmse_vol_pts": 0.2932,
+     "rmse_all_quotes_vol_pts": 0.5036,
+     "off_smile_quotes": 3,
+     "off_smile_log_moneyness": [
+      -0.04099,
+      0.04307,
+      0.04955
+     ],
+     "max_error_vol_pts": 2.5122,
+     "params": {
+      "a": 0.01418372745849951,
+      "b": 0.07215069753536998,
+      "rho": -0.8821910197754198,
+      "m": 0.1526579963132466,
+      "sigma": 0.06667525555244296
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-12-17",
+     "expiry_years": 1.05967,
+     "points": 177,
+     "rmse_vol_pts": 0.3368,
+     "rmse_all_quotes_vol_pts": 0.4112,
+     "off_smile_quotes": 1,
+     "off_smile_log_moneyness": [
+      0.41455
+     ],
+     "max_error_vol_pts": 1.5695,
+     "params": {
+      "a": -0.0967710931378828,
+      "b": 0.25380750251283135,
+      "rho": 0.07434179844147235,
+      "m": 0.33662484994660874,
+      "sigma": 0.46641813744536825
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2028-01-21",
+     "expiry_years": 1.15556,
+     "points": 186,
+     "rmse_vol_pts": 0.4412,
+     "rmse_all_quotes_vol_pts": 0.4412,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 2.6948,
+     "params": {
+      "a": -0.06440662305095615,
+      "b": 0.21752390777986502,
+      "rho": -0.05545813595027757,
+      "m": 0.280670822783817,
+      "sigma": 0.40626552591985154
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2028-06-16",
+     "expiry_years": 1.558186,
+     "points": 210,
+     "rmse_vol_pts": 0.4356,
+     "rmse_all_quotes_vol_pts": 0.4985,
+     "off_smile_quotes": 1,
+     "off_smile_log_moneyness": [
+      0.35635
+     ],
+     "max_error_vol_pts": 1.3641,
+     "params": {
+      "a": -0.11960922850130544,
+      "b": 0.2834481029083949,
+      "rho": 0.048863191292441495,
+      "m": 0.3793231390438139,
+      "sigma": 0.5403213677046235
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2028-12-15",
+     "expiry_years": 2.05693,
+     "points": 209,
+     "rmse_vol_pts": 0.4609,
+     "rmse_all_quotes_vol_pts": 0.4609,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.5744,
+     "params": {
+      "a": -0.19579361882620158,
+      "b": 0.4679693306612824,
+      "rho": 0.38067301309016444,
+      "m": 0.6140828167780897,
+      "sigma": 0.5571151737385801
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2029-01-19",
+     "expiry_years": 2.152821,
+     "points": 135,
+     "rmse_vol_pts": 0.4859,
+     "rmse_all_quotes_vol_pts": 0.4859,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 2.3397,
+     "params": {
+      "a": -0.3159278882511789,
+      "b": 1.0845911683593352,
+      "rho": 0.7131132744157485,
+      "m": 0.8801035440535192,
+      "sigma": 0.4748777040513032
+     },
+     "butterfly_points_flagged": 0
+    }
+   ],
+   "calendar_points_flagged": 77,
+   "calendar_pairs_flagged": [
+    "0.2350->0.2542",
+    "0.5582->0.5938",
+    "0.8102->0.8459",
+    "1.0597->1.1556",
+    "2.0569->2.1528"
+   ]
+  },
+  {
+   "trade_date": "2026-11-27",
+   "snapshot_id": "sha256:8dc0fd3e8333101530fa0879351d082d1d8736ff081ca3f3499c6081e2acc9fc",
+   "expiries": [
+    {
+     "expiry": "2026-12-07",
+     "expiry_years": 0.025083,
+     "points": 95,
+     "rmse_vol_pts": 0.2641,
+     "rmse_all_quotes_vol_pts": 0.2641,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.9766,
+     "params": {
+      "a": -0.010691685167241408,
+      "b": 0.13030218714922337,
+      "rho": 0.7547017973167829,
+      "m": 0.22443833531357174,
+      "sigma": 0.13023462197556404
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-08",
+     "expiry_years": 0.027823,
+     "points": 25,
+     "rmse_vol_pts": 0.2634,
+     "rmse_all_quotes_vol_pts": 0.2634,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.5881,
+     "params": {
+      "a": -0.009183608163331023,
+      "b": 32.73674244991476,
+      "rho": 0.9989999999930632,
+      "m": 0.20896184712618074,
+      "sigma": 0.00669904442461413
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-11",
+     "expiry_years": 0.036042,
+     "points": 110,
+     "rmse_vol_pts": 0.2854,
+     "rmse_all_quotes_vol_pts": 0.2854,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.0414,
+     "params": {
+      "a": -0.012934817862131595,
+      "b": 42.77731884753571,
+      "rho": 0.9989999999925677,
+      "m": 0.2240083521587427,
+      "sigma": 0.007265734360256808
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-18",
+     "expiry_years": 0.05522,
+     "points": 135,
+     "rmse_vol_pts": 0.2685,
+     "rmse_all_quotes_vol_pts": 0.2685,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.8169,
+     "params": {
+      "a": -0.02076067845616967,
+      "b": 36.24669120189578,
+      "rho": 0.99844591211744,
+      "m": 0.26849236602323595,
+      "sigma": 0.010951708610954174
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-24",
+     "expiry_years": 0.071658,
+     "points": 97,
+     "rmse_vol_pts": 0.2576,
+     "rmse_all_quotes_vol_pts": 0.2576,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.7507,
+     "params": {
+      "a": -0.023592710631883364,
+      "b": 27.94132419016918,
+      "rho": 0.9977744936563322,
+      "m": 0.2806470579962959,
+      "sigma": 0.013495267326553217
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2026-12-31",
+     "expiry_years": 0.090836,
+     "points": 241,
+     "rmse_vol_pts": 0.2222,
+     "rmse_all_quotes_vol_pts": 0.2222,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.7122,
+     "params": {
+      "a": -0.03863101166137173,
+      "b": 22.055631571105287,
+      "rho": 0.9965520222752291,
+      "m": 0.35252960144564455,
+      "sigma": 0.02210278118126455
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-01-15",
+     "expiry_years": 0.131932,
+     "points": 62,
+     "rmse_vol_pts": 0.1752,
+     "rmse_all_quotes_vol_pts": 0.1752,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.4746,
+     "params": {
+      "a": -0.10010199858060274,
+      "b": 15.217282914706711,
+      "rho": 0.9923783264109098,
+      "m": 0.5427289796523024,
+      "sigma": 0.05478162168134651
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-01-29",
+     "expiry_years": 0.170288,
+     "points": 204,
+     "rmse_vol_pts": 0.1762,
+     "rmse_all_quotes_vol_pts": 0.1762,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.7944,
+     "params": {
+      "a": -0.0710299182668832,
+      "b": 1.0283086906317336,
+      "rho": 0.8898375285442164,
+      "m": 0.41836522371171064,
+      "sigma": 0.15829704660911323
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-02-19",
+     "expiry_years": 0.227823,
+     "points": 74,
+     "rmse_vol_pts": 0.1955,
+     "rmse_all_quotes_vol_pts": 0.1955,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.3673,
+     "params": {
+      "a": -0.1429128586835527,
+      "b": 8.852146196879334,
+      "rho": 0.983418853007067,
+      "m": 0.6256746504139048,
+      "sigma": 0.09165511265663986
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-02-26",
+     "expiry_years": 0.247001,
+     "points": 164,
+     "rmse_vol_pts": 0.1579,
+     "rmse_all_quotes_vol_pts": 0.1579,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.5163,
+     "params": {
+      "a": -0.05175644040736655,
+      "b": 0.3035374395727658,
+      "rho": 0.607190580327559,
+      "m": 0.31061884174423554,
+      "sigma": 0.2327546455316558
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-03-19",
+     "expiry_years": 0.304421,
+     "points": 93,
+     "rmse_vol_pts": 0.2158,
+     "rmse_all_quotes_vol_pts": 0.2158,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.4677,
+     "params": {
+      "a": -0.04788126980392698,
+      "b": 0.1696475112383442,
+      "rho": 0.16713653229730568,
+      "m": 0.20579095532620542,
+      "sigma": 0.31990915222710165
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-03-31",
+     "expiry_years": 0.337298,
+     "points": 171,
+     "rmse_vol_pts": 0.1703,
+     "rmse_all_quotes_vol_pts": 1.0226,
+     "off_smile_quotes": 3,
+     "off_smile_log_moneyness": [
+      -0.23836,
+      -0.20942,
+      -0.17479
+     ],
+     "max_error_vol_pts": 0.6202,
+     "params": {
+      "a": -0.20174419263659554,
+      "b": 6.018082271691795,
+      "rho": 0.9705554048687154,
+      "m": 0.7358298776781795,
+      "sigma": 0.14333803941822548
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-04-16",
+     "expiry_years": 0.381133,
+     "points": 96,
+     "rmse_vol_pts": 0.2121,
+     "rmse_all_quotes_vol_pts": 0.2121,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.4915,
+     "params": {
+      "a": -0.21706486473376999,
+      "b": 5.341545091203496,
+      "rho": 0.964790815865073,
+      "m": 0.7517756062000254,
+      "sigma": 0.15934394695206297
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-04-30",
+     "expiry_years": 0.419489,
+     "points": 145,
+     "rmse_vol_pts": 0.1223,
+     "rmse_all_quotes_vol_pts": 0.1223,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.4335,
+     "params": {
+      "a": -0.02703297818268753,
+      "b": 0.19010198052829197,
+      "rho": 0.34254136223519555,
+      "m": 0.2349871674818909,
+      "sigma": 0.19214306183274057
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-06-17",
+     "expiry_years": 0.550996,
+     "points": 120,
+     "rmse_vol_pts": 0.2525,
+     "rmse_all_quotes_vol_pts": 0.2525,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 0.6136,
+     "params": {
+      "a": -0.33997777932337947,
+      "b": 3.744969815023326,
+      "rho": 0.9384877501522833,
+      "m": 0.9451462476778485,
+      "sigma": 0.27049353856268044
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-06-30",
+     "expiry_years": 0.586613,
+     "points": 176,
+     "rmse_vol_pts": 0.2948,
+     "rmse_all_quotes_vol_pts": 1.4965,
+     "off_smile_quotes": 6,
+     "off_smile_log_moneyness": [
+      -0.06935,
+      -0.055,
+      -0.05358,
+      -0.04932,
+      -0.04226,
+      -0.03805
+     ],
+     "max_error_vol_pts": 2.3363,
+     "params": {
+      "a": -0.04057801720849956,
+      "b": 0.19439103963739437,
+      "rho": 0.2407175878725998,
+      "m": 0.2769660904022057,
+      "sigma": 0.2689485190569265
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-09-17",
+     "expiry_years": 0.803051,
+     "points": 145,
+     "rmse_vol_pts": 0.27,
+     "rmse_all_quotes_vol_pts": 0.3875,
+     "off_smile_quotes": 1,
+     "off_smile_log_moneyness": [
+      -0.63838
+     ],
+     "max_error_vol_pts": 0.7143,
+     "params": {
+      "a": -0.4142746866399257,
+      "b": 2.6205627113937355,
+      "rho": 0.9007382144126751,
+      "m": 1.0403955317166664,
+      "sigma": 0.3769978043622639
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-09-30",
+     "expiry_years": 0.838667,
+     "points": 172,
+     "rmse_vol_pts": 0.1541,
+     "rmse_all_quotes_vol_pts": 0.6328,
+     "off_smile_quotes": 4,
+     "off_smile_log_moneyness": [
+      0.02722,
+      0.0337,
+      0.06424,
+      0.07173
+     ],
+     "max_error_vol_pts": 0.9854,
+     "params": {
+      "a": 0.006143630041145723,
+      "b": 0.0910300521487138,
+      "rho": -0.45867031365101346,
+      "m": 0.17270292822144576,
+      "sigma": 0.11528170872698616
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2027-12-17",
+     "expiry_years": 1.05248,
+     "points": 174,
+     "rmse_vol_pts": 0.4506,
+     "rmse_all_quotes_vol_pts": 0.4506,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 2.8651,
+     "params": {
+      "a": -0.07960069038949755,
+      "b": 0.22149884019579913,
+      "rho": -0.027482454963674522,
+      "m": 0.2717059645895265,
+      "sigma": 0.4533279623525498
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2028-01-21",
+     "expiry_years": 1.148371,
+     "points": 176,
+     "rmse_vol_pts": 0.4377,
+     "rmse_all_quotes_vol_pts": 0.4377,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 2.4852,
+     "params": {
+      "a": -0.10159040263106911,
+      "b": 0.25624842681546267,
+      "rho": 0.07957369003637346,
+      "m": 0.3331296430709243,
+      "sigma": 0.4870901116284829
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2028-06-16",
+     "expiry_years": 1.550996,
+     "points": 204,
+     "rmse_vol_pts": 0.4674,
+     "rmse_all_quotes_vol_pts": 0.5138,
+     "off_smile_quotes": 1,
+     "off_smile_log_moneyness": [
+      0.34004
+     ],
+     "max_error_vol_pts": 2.0996,
+     "params": {
+      "a": -0.18571713524118405,
+      "b": 0.3384966623191206,
+      "rho": 0.15964119363558796,
+      "m": 0.44957115190196734,
+      "sigma": 0.652674711965431
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2028-12-15",
+     "expiry_years": 2.04974,
+     "points": 208,
+     "rmse_vol_pts": 0.4557,
+     "rmse_all_quotes_vol_pts": 0.4557,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.741,
+     "params": {
+      "a": -0.3964252351825268,
+      "b": 0.9981172822634455,
+      "rho": 0.686093248773745,
+      "m": 0.9514163015889379,
+      "sigma": 0.6072110320082899
+     },
+     "butterfly_points_flagged": 0
+    },
+    {
+     "expiry": "2029-01-19",
+     "expiry_years": 2.145631,
+     "points": 147,
+     "rmse_vol_pts": 0.6099,
+     "rmse_all_quotes_vol_pts": 0.6099,
+     "off_smile_quotes": 0,
+     "off_smile_log_moneyness": [],
+     "max_error_vol_pts": 1.7061,
+     "params": {
+      "a": -0.5906490141417946,
+      "b": 1.114785562509057,
+      "rho": 0.6722978785093878,
+      "m": 1.090267074532758,
+      "sigma": 0.7736337659186715
+     },
+     "butterfly_points_flagged": 0
+    }
+   ],
+   "calendar_points_flagged": 42,
+   "calendar_pairs_flagged": [
+    "0.0717->0.0908",
+    "0.5510->0.5866",
+    "0.8031->0.8387"
+   ]
+  }
+ ]
+}

@@ -23,6 +23,9 @@ Name each file `NNNN-short-title.md` and use the template at the end.
 | 0009 | Model provider and routing: Claude API by default, Bedrock optional | D-28, D-29, D-34 | To write |
 | 0010 | Lineage, idempotency and the quote lifecycle | D-31, D-37, D-43 | To write |
 | 0011 | Storage: Postgres, plain SQL migrations, tests on two stores | D-30, D-32, D-33 | To write |
+| 0012 | Market data: Treasury curve, parity forwards, cleaning, content-hashed snapshots | D-58 to D-63 | To write |
+| 0013 | Volatility: SVI per expiry, arbitrage flagged, off-smile quotes | D-64 to D-67 | To write |
+| 0014 | Dependency graph: keyed nodes, recorded edges, scenarios; thread safety deferred | D-69 to D-71 | To write |
 
 ## Template
 

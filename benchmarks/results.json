@@ -1,8 +1,8 @@
 {
-  "generated_at": "2026-11-28T19:08:22+00:00",
+  "generated_at": "2026-12-01T13:41:27+00:00",
   "environment": {
     "deskgraph": "0.1.0",
-    "git_sha": "31924f37180cc1ce69d9953b6ce589a77d05fbd7",
+    "git_sha": "18f338eadc5a9eaf0c4213d09b467d8ceb2787a2",
     "git_dirty": true,
     "python": "3.12.10",
     "numpy": "2.5.5",
@@ -14,34 +14,46 @@
   "metrics": {
     "black_scholes_vectorised_vs_loop": {
       "n_options": 10000,
-      "loop_seconds": 0.37736580008640885,
-      "vectorised_seconds": 0.0007398999878205359,
-      "speedup": 510.022714283298,
+      "loop_seconds": 0.5641215000068769,
+      "vectorised_seconds": 0.0007919999770820141,
+      "speedup": 712.2746418317893,
       "max_abs_price_difference": 0.0
     },
     "bump_greeks_autocallable_100k_paths": {
-      "seconds": 1.538554499973543,
+      "seconds": 1.5486536000389606,
       "revaluations": 8,
       "delta": 0.0025187365533533655,
       "delta_std_error": 5.273733160880584e-05,
       "vega": -0.30119097754351615,
       "vega_std_error": 0.006493040609463912
     },
+    "graph_incremental_vs_full": {
+      "positions": 1000,
+      "positions_recomputed_after_one_bump": 100,
+      "full_revaluation_seconds": 0.08743,
+      "incremental_seconds": 0.00927,
+      "speedup": 9.4
+    },
+    "graph_scenario_one_underlying": {
+      "positions": 1000,
+      "positions_recomputed_in_scenario": 100,
+      "scenario_seconds": 0.01219
+    },
     "mc_autocallable_daily_ki_100k_paths_1y": {
-      "seconds": 0.23702720005530864,
+      "seconds": 0.19162759999744594,
       "price": 0.986358115601447,
       "std_error": 0.00025759487436693746
     },
     "mc_barrier_daily_100k_paths_1y": {
-      "seconds": 0.2988310999935493,
-      "path_steps_per_second": 84328572.22874051,
+      "seconds": 0.28117710002698004,
+      "path_steps_per_second": 89623230.33270477,
       "price": 10.145838614638699,
       "std_error": 0.04529984615269023
     },
     "mc_european_1m_paths": {
       "seed": 1,
-      "seconds": 0.057180400006473064,
-      "paths_per_second": 17488510.0469181,
+      "seconds": 0.054397800005972385,
+      "paths_per_second": 18383096.37320276,
       "price": 11.115451928610739,
       "std_error": 0.003561352111362028,
       "black_scholes": 11.123761928058123,
