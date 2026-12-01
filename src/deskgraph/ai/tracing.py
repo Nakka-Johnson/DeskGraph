@@ -131,6 +131,34 @@ class _JsonlSpan:
         )
 
 
+class NullTracer:
+    """Records nothing; for evals, which measure latency and cost themselves."""
+
+    def trace(self, name: str, *, input: Any = None, metadata: Any = None) -> _NullSpan:
+        return _NullSpan()
+
+    def flush(self) -> None:
+        pass
+
+
+class _NullSpan:
+    trace_id = "none"
+
+    def child(
+        self, name: str, *, kind: SpanKind, input: Any = None, model: str | None = None
+    ) -> _NullSpan:
+        return self
+
+    def end(
+        self,
+        *,
+        output: Any = None,
+        usage: Mapping[str, int] | None = None,
+        error: str | None = None,
+    ) -> None:
+        pass
+
+
 # --- Langfuse -----------------------------------------------------------------------
 
 

@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any, cast
 
+import pytest
 from langfuse import Langfuse
 
 from deskgraph.ai.tracing import JsonlTracer, LangfuseTracer, tracer_from_env
@@ -83,11 +84,24 @@ def test_langfuse_tracer_maps_spans_to_observations() -> None:
     assert log[-1] == ("flush", {})
 
 
-def test_tracer_from_env_picks_langfuse_only_with_both_keys(tmp_path: Path) -> None:
+def test_tracer_from_env_picks_langfuse_only_with_both_keys(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # A real Langfuse client would register an exporter and send spans: no network here.
+    built: list[dict[str, Any]] = []
+
+    class FakeLangfuse:
+        def __init__(self, **kwargs: Any) -> None:
+            built.append(kwargs)
+
+    monkeypatch.setattr("deskgraph.ai.tracing.Langfuse", FakeLangfuse)
     assert isinstance(tracer_from_env({}, trace_dir=tmp_path), JsonlTracer)
     assert isinstance(
         tracer_from_env({"LANGFUSE_PUBLIC_KEY": "pk"}, trace_dir=tmp_path), JsonlTracer
     )
     keys = {"LANGFUSE_PUBLIC_KEY": "pk-lf-test", "LANGFUSE_SECRET_KEY": "sk-lf-test"}
-    tracer = tracer_from_env(keys, trace_dir=tmp_path)
+    tracer = tracer_from_env(keys | {"LANGFUSE_HOST": "https://us.cloud.langfuse.com"},
+                             trace_dir=tmp_path)  # fmt: skip
     assert isinstance(tracer, LangfuseTracer)
+    assert built == [{"public_key": "pk-lf-test", "secret_key": "sk-lf-test",
+                      "base_url": "https://us.cloud.langfuse.com"}]  # fmt: skip

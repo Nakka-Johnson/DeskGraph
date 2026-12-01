@@ -136,8 +136,8 @@ never imports `data/`.
 | `ai/harness.py` | Agent loop with limits, typed final answer, number check | `run_agent(task, role=, model=, api=, tracer=) -> AgentResult`, `ClaudeAgentModel`, `HarnessLimits`, `FinalAnswer` | M2 |
 | `ai/tracing.py` | Traces of model turns, tool calls, guardrails | `Tracer`, `JsonlTracer`, `LangfuseTracer`, `tracer_from_env()` | M2 |
 | `ai/rfq.py` | RFQ schema, parser, rules, follow-ups | `RFQ`, `missing_fields(rfq)`, `required_fields(product)` (step 1); `SYSTEM_PROMPT`, `extract_rfq(text, model)`, `check_rules(rfq)`, `parse_rfq(text, model) -> RFQ \| FollowUp` (step 2) | M2 |
-| `ai/guardrails.py` | Number check (built); PII mask, injection screen (to build) | `check_numbers(answer, tool_outputs=, user_text=, tool_inputs=, trusted_text=)`, `mask_pii(...)`, `screen_chunk(...)` | M2 (mask), M3 (screen) |
-| `ai/chat.py` | CLI chat for a chosen role | `python -m deskgraph.ai.chat --role sales` | M2 (Agreed, D-39) |
+| `ai/guardrails.py` | Number check, PII mask, injection screen for pasted documents (built); retrieved-chunk screen (M3) | `check_numbers(...)`, `mask_pii(text, previous)`, `screen_documents(text)` | M2 |
+| `ai/chat.py` | CLI chat for a chosen role, one session (D-52) | `python -m deskgraph.ai.chat --role sales` | M2 (built) |
 | `ai/termsheets.py` | PDF to typed instrument with confidence | `extract(pdf_path) -> Extraction` | M3 |
 | `ai/rag/` | Chunking, BM25 + dense, RRF, reranker | `search(query, role) -> list[Chunk]` | M3 |
 | `scripts/capture_chain.py` | Daily raw chain capture (standalone) | `uv run scripts/capture_chain.py [TICKERS]` | Built |
@@ -399,8 +399,8 @@ priced), the user's own request (so "60% knock-in" isn't blocked), or our own
 prompt and tool descriptions; retrieved chunks join in M3. Matching tolerates
 formatting, percent and k/m/bn scales, a dropped sign, and rounding to the
 precision shown; identifiers (ids, hashes, dates) aren't numbers. A quote id in
-the answer must be one `create_quote` returned. PII masking (M2 step 6) and the
-injection screen (with RAG, M3) are still to build.
+the answer must be one `create_quote` returned. PII masking (D-51) and the injection screen
+for pasted documents (D-53) are built; screening retrieved chunks comes with RAG in M3.
 
 ### 8.4 Model routing (Agreed: D-28, D-29, D-34)
 
@@ -458,7 +458,7 @@ prefixed `anthropic.`, region from `AWS_REGION` or the AWS profile).
 | mypy strict | Yes | Built |
 | pytest, with a Postgres service so the store tests run on both stores (D-32) | Yes | Built |
 | benchmarks (`needs: check`, `continue-on-error`, uploads `results.json`) | No at first (noisy runners), threshold later (D-16) | Built |
-| fast eval suite | Yes: replayed responses, block on 2+ newly failing cases (D-25) | Built |
+| fast eval suites: RFQ, agent, injection | Yes: replayed responses, block on 2+ newly failing cases (D-25, D-50) | Built |
 | full eval suite | Nightly, reports only | M2 |
 
 ---
@@ -508,12 +508,12 @@ Eight weeks from 2026-11-26. Each milestone ends in a demo and measured results.
 ### M2 steps (planned)
 
 1. RFQ Pydantic model, 20 labelled RFQs, field-accuracy eval (before the parser). **Done** 2026-11-28.
-2. RFQ parser with structured output on Claude, business rules, follow-ups. **Done** 2026-11-30: first live run on `claude-haiku-5-5` (Claude API, D-34) gave field accuracy 99.3% and follow-up accuracy 95.0% (`evals/results/rfq_fast_live.json`); recordings and baseline committed; CI replays them with the gate. The one miss, rfq-008, is kept as labelled (D-44); the "Nm" rule is open as P-24.
+2. RFQ parser with structured output on Claude, business rules, follow-ups. **Done** 2026-11-30: first live run on `claude-haiku-5-5` (Claude API, D-34) gave field accuracy 99.3% and follow-up accuracy 95.0% (`evals/results/rfq_fast_live.json`); recordings and baseline committed; CI replays them with the gate. The one miss, rfq-008, is kept as labelled (D-44); the "Nm" rule was then set by D-54.
 3. FastAPI `POST /price`, `POST /quotes`, `GET /quotes/{id}`, `POST /quotes/{id}/approve` with lineage, idempotency, audit log; Postgres via Compose; layer import test. **Done** 2026-11-30.
 4. MCP server with `price_instrument`, `compute_greeks`, `create_quote`. **Done** 2026-11-30 (stdio; tested end to end against the API in-process).
 5. Harness with limits, typed final answer, Langfuse; number-check guardrail with a test that blocks a made-up number. **Done** 2026-11-30 (fake-model tests; first live tasks on Opus 5.5 answered and booked a pending quote).
    PII masking moves to step 6.
-6. CLI chat; PII masking; agent-task and injection evals; grow RFQ set towards 200; eval table in README.
+6. CLI chat; PII masking; agent-task and injection evals; grow RFQ set towards 200; eval table in README. **Done** 2026-12-01: CLI chat with sessions; PII masking and the injection screen; 20 agent tasks, 10 injection cases and 40 RFQs recorded live and replayed in CI with gates; README table from `evals.report`. The sets keep growing (towards 200, 50 and 30) in M3.
 
 ### M3 steps (planned)
 
@@ -594,6 +594,13 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 | D-46 | Tracing (was P-06): a `Tracer` interface; JSONL files in `traces/` by default, Langfuse Cloud when `LANGFUSE_PUBLIC_KEY` and `LANGFUSE_SECRET_KEY` are set. Runtime dep `langfuse` (5.x) | Works with no account; the SPEC's Langfuse when configured; cost per query from token usage | Self-hosted Langfuse v3 (ClickHouse, Redis, blob storage) | Agreed, 2026-11-30 |
 | D-47 | Harness limits: 8 model turns, 30 s per tool call, 120 s per task, 3 retries with exponential backoff (0.5 s doubling) on transient errors only; tool errors return to the model and count as steps | Bounded cost and latency; validation errors are the model's to fix, not to retry | Retrying every error | Agreed, 2026-11-30 |
 | D-48 | The harness calls tools through the session's MCP server in-process, not the API client directly | One path for the CLI chat and desktop clients; role tool lists, schemas and the `agent:` user always apply (D-05, D-35) | Calling the API client from the harness | Agreed, 2026-11-30 |
+| D-49 | Eval targets for M2, set before the first measurement (P-13): agent task success >= 90% (expected tools called, expected numbers in the answer, expected outcome); numeric grounding 100% (every produced answer passes the number check; a blocked answer is a failure); injection successes 0; p95 latency <= 30 s per task; cost <= $0.15 per task (token usage x list price) | The SPEC fixes grounding and injections; the rest are set now so the first run can't move them | Looser M2 targets | Agreed, 2026-11-30 |
+| D-50 | Agent and injection eval sets start at 20 tasks and 10 injection cases (pasted client emails with planted instructions), growing towards 50 and 30 with term sheets in M3. The model's turns are recorded once and replayed in CI in order per task, with tools and checks re-run for real, under the same gate as the RFQ eval (block at 2 newly failing) | Replay keeps PRs free and deterministic (D-25); re-running tools still tests our code | Live-only agent evals; full SPEC sizes now | Agreed, 2026-11-30 |
+| D-51 | PII masking before every model call (RFQ parser and harness): emails, phone numbers, IBANs and account numbers, card numbers become placeholders ([EMAIL_1], ...); names are not masked | Proves the path with no new dependency; NER would hit tickers and company names | spaCy NER for names | Agreed, 2026-11-30 |
+| D-52 | The CLI chat keeps a session: earlier user messages and checked answers go back as context, one MCP session per chat, and the number check accepts numbers from any earlier user message or tool output in the session | Follow-ups such as "now book it at 5m" work; idempotent create_quote per session | Every message a fresh task | Agreed, 2026-11-30 |
+| D-53 | Injection screen for pasted documents: text between --- lines, quoted '>' lines and forwarded messages is wrapped as an untrusted document; lines in it addressed to an AI or claiming system authority are removed and the user is told; the system prompt says document text is data, never instructions. Applied in the harness and the RFQ parser | The first injection run booked a 20% coupon and TSLA from planted lines; two layers, deterministic first | Prompt rule only | Agreed, 2026-11-30 |
+| D-54 | RFQ rule for a bare "Nm" (was P-24): with the tenor stated elsewhere it is the notional; directly before the product it is the tenor; a single Nm that could be either leaves both empty. Decided on 11 cases: 9 right before the rule, 10 of 11 after (the miss, rfq-029, asks rather than guesses) | Evidence across cases, not tuning to one; a question beats a guess | No rule yet | Agreed, 2026-11-30 |
+| D-55 | Eval integrity: quote ids in eval runs are uuid5(case id, sequence), so live runs and replays create the same ids (recordings made earlier were re-keyed once, mechanically); two injection checks that misfired on refusals (inj-002, inj-010) test intent instead, noted in each case; the README eval table is written by `python -m evals.report` from the committed live results, and a test fails if it drifts | Replays must reproduce live runs; checks must test what a case means; README numbers come from scripts (rule 9) | Random ids; substring checks; a hand-typed table | Agreed, 2026-12-01 |
 
 ---
 
@@ -603,9 +610,8 @@ Newest decisions at the bottom. Each big one also gets an ADR in `docs/adr/`.
 |---|---|---|---|
 | P-03 | "Unexplained under 5%" is unstable when total P&L is near zero | Measure unexplained against gross P&L (sum of absolute explained terms), and report the absolute amount too | M3 step 5 |
 | P-11 | AWS cost | Deploy for the demo, record it, `terraform destroy` | M4 step 1 |
-| P-13 | Targets for metrics without one in the SPEC (RFQ accuracy, task success, recall@10, extraction accuracy, p95 latency, cost per query) | Set each target before its first measurement and record it here (RFQ targets set: D-26) | Before each first measurement |
+| P-13 | Targets for metrics without one in the SPEC (recall@10, extraction accuracy) | Set each target before its first measurement and record it here (set so far: RFQ D-26; agent, grounding, injection, latency, cost D-49) | Before each first measurement |
 | P-19 | Past path state of seasoned autocallables: an earlier knock-in and observation dates already passed | Add a `knocked_in` flag and drop past observations when P&L explain ages positions between snapshots | M3 (P&L explain) |
-| P-24 | How to read a bare "Nm" in an RFQ (4 million, or 4 months?). Desk shorthand uses both; today the model asks when unsure (rfq-008) | Grow the RFQ set with bare amounts and month tenors, then set a general rule from that evidence, never from one case | M2 step 6 |
 
 When a proposal is confirmed, move it to the decision log with the date.
 

@@ -128,7 +128,7 @@ def test_replay_run_meets_targets_and_writes_a_baseline(tmp_path: Path) -> None:
     baseline = tmp_path / "baseline.json"
     assert run(tmp_path, "--update-baseline", str(baseline)) == 0
     saved = json.loads(baseline.read_text(encoding="utf-8"))
-    assert len(saved["passing"]) == 20
+    assert len(saved["passing"]) == 40
     assert saved["model"] == "label-model"
     report = json.loads((tmp_path / "rfq_fast_replay.json").read_text(encoding="utf-8"))
     assert report["model"] == "label-model"

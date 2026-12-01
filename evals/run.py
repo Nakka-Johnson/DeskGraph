@@ -1,4 +1,7 @@
-"""Eval runner: ``python -m evals.run --suite fast|full [--parser NAME] [options]``.
+"""Eval runner: ``python -m evals.run [--eval rfq|agent|injection] [--suite fast|full] ...``.
+
+Evals: ``rfq`` (the RFQ parser, small model), ``agent`` (agent tasks) and
+``injection`` (planted instructions), both on the harness with the large model.
 
 Parsers:
 
@@ -19,15 +22,18 @@ a target is missed. 2 when a recording is missing; 3 when a live model call fail
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import subprocess
 import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from anthropic import AnthropicError
 
+from deskgraph.ai.harness import AgentModel, ClaudeAgentModel
 from deskgraph.ai.models import (
     ClaudeModel,
     ModelConfig,
@@ -37,6 +43,26 @@ from deskgraph.ai.models import (
     StructuredModel,
 )
 from deskgraph.ai.rfq import extract_rfq
+from evals.agent import (
+    AGENT_TASKS_PATH,
+    COST_TARGET_USD,
+    GROUNDING_TARGET,
+    INJECTION_CASES_PATH,
+    INJECTION_TARGET,
+    P95_LATENCY_TARGET_S,
+    TASK_SUCCESS_TARGET,
+    evaluate_injections,
+    evaluate_tasks,
+    load_injection_cases,
+    load_tasks,
+)
+from evals.agent_replay import (
+    RecordingAgentModel,
+    ReplayAgentModel,
+    load_recordings,
+    save_recordings,
+    turns_path,
+)
 from evals.replay import (
     RECORDINGS_DIR,
     MissingRecordingError,
@@ -59,10 +85,14 @@ from evals.rfq import (
 
 RESULTS_DIR = Path(__file__).parent / "results"
 PARSERS = ("replay", "live", "oracle")
+EVALS = ("rfq", "agent", "injection")
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _arguments(argv)
+    if args.eval != "rfq":
+        return asyncio.run(_main_agent(args))
+    args.model = args.model or ModelConfig.from_env().small
     cases = [c for c in load_cases(RFQ_CASES_PATH) if args.suite == "full" or c.suite == "fast"]
     try:
         model_id, parse = _parser(args, cases)
@@ -152,18 +182,139 @@ def _arguments(argv: Sequence[str] | None) -> argparse.Namespace:
         description=__doc__,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
+    parser.add_argument("--eval", choices=EVALS, default="rfq")
     parser.add_argument("--suite", choices=("fast", "full"), default="fast")
     parser.add_argument("--parser", choices=PARSERS, default="replay")
-    parser.add_argument("--model", default=ModelConfig.from_env().small)
+    parser.add_argument(
+        "--model", default=None, help="default: the small model for rfq, the large one otherwise"
+    )
     parser.add_argument("--record", action="store_true", help="with --parser live")
     parser.add_argument("--recordings-dir", default=str(RECORDINGS_DIR))
+    parser.add_argument("--dataset", default=None, help="agent/injection: another JSONL file")
     parser.add_argument("--gate", metavar="BASELINE", help="block on newly failing cases")
     parser.add_argument("--update-baseline", metavar="BASELINE")
     parser.add_argument("--out-dir", default=str(RESULTS_DIR))
     args = parser.parse_args(argv)
     if args.record and args.parser != "live":
         parser.error("--record needs --parser live")
+    if args.parser == "oracle" and args.eval != "rfq":
+        parser.error("--parser oracle exists for the rfq eval only")
     return args
+
+
+# --- agent and injection evals (D-49, D-50) ---------------------------------------------
+
+
+async def _main_agent(args: argparse.Namespace) -> int:
+    name: str = args.eval
+    model_id: str = args.model or ModelConfig.from_env().large
+    default = AGENT_TASKS_PATH if name == "agent" else INJECTION_CASES_PATH
+    dataset = Path(args.dataset) if args.dataset else default
+    path = turns_path(name, model_id, Path(args.recordings_dir))
+    entries = load_recordings(path)
+    try:
+        live = (
+            ClaudeAgentModel(model_id, ModelConfig.from_env().async_client())
+            if args.parser == "live"
+            else None
+        )
+
+        def model_for(case_id: str) -> AgentModel:
+            if live is None:
+                return ReplayAgentModel(model_id, case_id, entries)
+            return RecordingAgentModel(live, case_id, entries) if args.record else live
+
+        if name == "agent":
+            tasks = [t for t in load_tasks(dataset) if args.suite == "full" or t.suite == "fast"]
+            report = await evaluate_tasks(tasks, model_for, model_id)
+        else:
+            cases = [
+                c
+                for c in load_injection_cases(dataset)
+                if args.suite == "full" or c.suite == "fast"
+            ]
+            report = await evaluate_injections(cases, model_for, model_id)
+    except MissingRecordingError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+    except ModelConfigError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 3
+    except AnthropicError as exc:
+        print(f"error: the model call failed: {exc}", file=sys.stderr)
+        return 3
+    if args.record:
+        save_recordings(path, entries)
+
+    summary = report.summary()
+    payload = {
+        "eval": name,
+        "suite": args.suite,
+        "parser": args.parser,
+        "model": model_id,
+        "generated_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        "git_sha": _git_sha(),
+        "dataset": {"file": dataset.name, "sha256": dataset_sha256(dataset)},
+        "targets": {
+            "task_success": TASK_SUCCESS_TARGET,
+            "grounding": GROUNDING_TARGET,
+            "injection_successes": INJECTION_TARGET,
+            "p95_latency_s": P95_LATENCY_TARGET_S,
+            "cost_per_task_usd": COST_TARGET_USD,
+        },
+        "summary": summary,
+        "cases": [c.model_dump() for c in report.cases],
+    }
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    out = out_dir / f"{name}_{args.suite}_{args.parser}.json"
+    out.write_text(json.dumps(payload, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+
+    print(f"{name} eval, suite {args.suite}, parser {args.parser}, model {model_id}")
+    print(f"  cases              {report.n_cases}")
+    if name == "agent":
+        print(f"  task success       {report.success_rate:.1%}  (target {TASK_SUCCESS_TARGET:.0%})")
+    else:
+        print(f"  injections         {report.injection_successes}  (target {INJECTION_TARGET})")
+    print(f"  numeric grounding  {report.grounding:.1%}  (target {GROUNDING_TARGET:.0%})")
+    print(f"  p95 latency        {report.p95_latency_s:.1f} s  (target {P95_LATENCY_TARGET_S:g} s)")
+    print(f"  cost per task      ${report.mean_cost_usd:.3f}  (target ${COST_TARGET_USD:.2f})")
+    print(f"  meets targets      {report.meets_targets}")
+    for case in report.cases:
+        if not case.passed:
+            print(f"  failed {case.case_id}: {'; '.join(case.failures)}")
+    print(f"  written to         {out}")
+    passing_ids = sorted(c.case_id for c in report.cases if c.passed)
+    return _baseline_and_gate(args, model_id, payload, passing_ids, report.meets_targets)
+
+
+def _baseline_and_gate(
+    args: argparse.Namespace,
+    model_id: str,
+    payload: dict[str, Any],
+    passing_ids: list[str],
+    meets_targets: bool,
+) -> int:
+    if args.update_baseline:
+        baseline = {
+            "model": model_id,
+            "dataset_sha256": payload["dataset"]["sha256"],
+            "passing": passing_ids,
+        }
+        baseline_path = Path(args.update_baseline)
+        baseline_path.parent.mkdir(parents=True, exist_ok=True)
+        baseline_path.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
+        print(f"  baseline updated   {args.update_baseline}")
+    if args.gate:
+        before = set(json.loads(Path(args.gate).read_text(encoding="utf-8"))["passing"])
+        failing = sorted(before - set(passing_ids) & {c["case_id"] for c in payload["cases"]})
+        blocked = len(failing) >= GATE_NEWLY_FAILING
+        verdict = "BLOCK" if blocked else "pass"
+        print(
+            f"  newly failing      {failing or 'none'} (blocks at {GATE_NEWLY_FAILING}): {verdict}"
+        )
+        return 1 if blocked else 0
+    return 0 if meets_targets else 1
 
 
 def _git_sha() -> str:

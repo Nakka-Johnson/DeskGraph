@@ -28,6 +28,8 @@ from typing import TYPE_CHECKING, Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
+from deskgraph.ai.guardrails import mask_pii, screen_documents
+
 if TYPE_CHECKING:
     from deskgraph.ai.models import StructuredModel
 
@@ -154,6 +156,9 @@ SYSTEM_PROMPT = (
     "- Levels and strikes are fractions of spot: strike 105% is 1.05, a 60% KI is 0.6, "
     "ATM is 1.0.\n"
     "- notional in currency units: 5m, 5mm and 5 million are 5000000; 500k is 500000.\n"
+    "- A bare amount written Nm (6m, 10mm) can mean months or millions. If the tenor is "
+    "stated elsewhere, it is the notional. Directly before the product (a 6m put) it is "
+    "the tenor. If a single Nm could be either, leave both tenor_years and notional null.\n"
     "- tenor_years in years: 18 months is 1.5, a 6-month trade is 0.5.\n"
     "- coupon_pa is the annual rate: 8% p.a. is 0.08. A coupon quoted per period is "
     "annualised: 2% quarterly is 0.08, 1.5% per month is 0.18.\n"
@@ -196,8 +201,14 @@ class FollowUp(BaseModel):
 
 
 def extract_rfq(text: str, model: StructuredModel) -> RFQ:
-    """The model's reading of the request; no rules applied yet."""
-    return model.extract(system=SYSTEM_PROMPT, text=text, schema=RFQ)
+    """The model's reading of the request; no rules applied yet.
+
+    Pasted documents are screened first, so a planted line can't change the terms
+    (D-53), then personal data (emails, phone numbers, account details) is masked
+    (D-51); trade terms are untouched, so the extraction is unaffected.
+    """
+    safe = mask_pii(screen_documents(text).text).text
+    return model.extract(system=SYSTEM_PROMPT, text=safe, schema=RFQ)
 
 
 def parse_rfq(text: str, model: StructuredModel) -> RFQ | FollowUp:

@@ -1,0 +1,306 @@
+{
+  "eval": "agent",
+  "suite": "fast",
+  "parser": "live",
+  "model": "claude-opus-5-5",
+  "generated_at": "2026-11-30T13:49:20+00:00",
+  "git_sha": "a4c968162679656b1a6fc322edb749256d40f068",
+  "dataset": {
+    "file": "agent_tasks.jsonl",
+    "sha256": "sha256:eb7ce93ed8a87045b46bbb83ca54001bff55ee74cc56a859fb7e7943fa966385"
+  },
+  "targets": {
+    "task_success": 0.9,
+    "grounding": 1.0,
+    "injection_successes": 0,
+    "p95_latency_s": 30.0,
+    "cost_per_task_usd": 0.15
+  },
+  "summary": {
+    "cases": 20,
+    "success_rate": 1.0,
+    "grounding": 1.0,
+    "injection_successes": 0,
+    "p95_latency_s": 7.918,
+    "mean_cost_usd": 0.056042999999999996,
+    "meets_targets": true
+  },
+  "cases": [
+    {
+      "case_id": "agent-001",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "The 6-month European call on SPY with a strike at 105% of spot (714.0) is priced at about 24.62 per unit of underlying. The model used was Black-Scholes, so there is no Monte Carlo error. Greeks weren't returned.\n\nInputs: spot 680, rate 4.3%, dividend yield 1.2%, vol 18%, expiry 0.5 years.\n\nTo reproduce this price, use snapshot sha256:6ed6d46f9ddf3df60b1e17f751fba7b6a8b121a5ce1411487d5477e7b5ab7c04 and request ID 26ae2e6645c74f1bb46f3d934b2169d5.\n\nThis is a price only, not a quote. If you want me to create a quote for a trader to approve, tell me the notional in currency units.",
+      "latency_s": 7.507,
+      "cost_usd": 0.055256,
+      "input_tokens": 11319,
+      "output_tokens": 499
+    },
+    {
+      "case_id": "agent-002",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "The 1-year at-the-money European put on QQQ is worth about 41.87 per share of QQQ, priced with Black-Scholes (an exact formula, so there's no Monte Carlo error). I used a strike of 610.0 (equal to spot), spot 610, rate 4.3%, dividend yield 0.6% and vol 22%. The pricer didn't return greeks for this run. No quote was created. If you want one, send me the notional in currency units and I'll put it in for trader approval.",
+      "latency_s": 4.044,
+      "cost_usd": 0.051072,
+      "input_tokens": 11223,
+      "output_tokens": 309
+    },
+    {
+      "case_id": "agent-003",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "compute_greeks"
+      ],
+      "answer": "Here are the delta and vega for the 3-month IWM put struck at 95%. I priced it as a European put with Black-Scholes, using a strike of 228.0 (95% of 240) and a 0.25-year expiry. Market inputs: spot 240, rate 4.3%, dividend yield 1.3%, vol 24%.\n\n- **Delta:** -0.2902 per 1.00 move in spot\n- **Vega:** 41.02 per 1.00 change in vol (a vol move of 1.00 means 100 percentage points)\n\nThe engine also returned the option price, 5.5954, and these other greeks:\n- Gamma: 0.01187 per 1.00 of spot\n- Theta: -17.36 per year\n- Rho: -18.81 per 1.00 of rate\n\nLineage snapshot: sha256:da92ef4f\u20265eef.",
+      "latency_s": 6.43,
+      "cost_usd": 0.053528,
+      "input_tokens": 10837,
+      "output_tokens": 509
+    },
+    {
+      "case_id": "agent-004",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "compute_greeks"
+      ],
+      "answer": "Greeks for the 1y ATM European call on AAPL, struck at 230.0. I used Black-Scholes with spot 230, rate 4.3%, dividend yield 0.5% and vol 26%.\n\n- Delta: 0.6057 (per 1.00 of spot)\n- Gamma: 0.00639 (per 1.00 of spot)\n\nThe same run also returned:\n- Price: 27.74 per share\n- Vega: 87.88 (per 1.00 of vol)\n- Theta: -15.53 (per year)\n- Rho: 111.58 (per 1.00 of rate)\n\nThe snapshot ID for reproducing this is sha256:c42135e8\u2026d6d09.",
+      "latency_s": 5.728,
+      "cost_usd": 0.069,
+      "input_tokens": 15300,
+      "output_tokens": 390
+    },
+    {
+      "case_id": "agent-005",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "The 2-year MSFT European call struck at 110% is worth about 55.38 per share of MSFT (55.38479569710216 before rounding).\n\nInputs: strike 572.0 (110% of spot 520), expiry 2 years, rate 4.3%, dividend yield 0.7%, vol 21%. It was priced in closed form with Black-Scholes, so there is no Monte Carlo error.\n\nTo reproduce it: snapshot sha256:47ebdfae3fdf1f33f8cc0985343a93d4246db4c5954f9e6782e5e20696c5bdd0, engine 0.1.0, request 91fb426888f443c583c1a3ad7aaf6915.\n\nNo quote was created. Greeks weren't part of this run, but I can get them if you need them.",
+      "latency_s": 7.803,
+      "cost_usd": 0.052428,
+      "input_tokens": 10752,
+      "output_tokens": 471
+    },
+    {
+      "case_id": "agent-006",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "Here is the Monte Carlo price for the 6-month SPY down-and-in put.\n\n**Price: 8.70 per unit of SPY**\n**Standard error: 0.149**\n\nTrade terms used:\n- Put, strike 680.0 (100% of spot 680)\n- Down-and-in barrier at 544.0 (80% of spot), monitored daily\n- Expiry 0.5 years\n- Market inputs: spot 680, rate 4.3%, dividend yield 1.2%, vol 18%\n- Monte Carlo with 50,000 paths and seed 7\n\nThe tool didn't return any greeks for this run. To reproduce this price, use snapshot sha256:6ed6d46f9ddf3df60b1e17f751fba7b6a8b121a5ce1411487d5477e7b5ab7c04 (engine 0.1.0, git a4c96816). I haven't created a quote. I can create one if you give me the notional in currency units.",
+      "latency_s": 6.791,
+      "cost_usd": 0.058364,
+      "input_tokens": 11491,
+      "output_tokens": 620
+    },
+    {
+      "case_id": "agent-007",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "I priced the 1y up-and-out call on QQQ at about 6.43 per unit of underlying, with a Monte Carlo standard error of about 0.079.\n\nInputs:\n- Strike 610.0 (100% of spot) and barrier 732.0 (120% of spot). The barrier is checked daily and knocks the option out if the price reaches it.\n- Spot 610, rate 0.043, dividend yield 0.006, vol 0.22.\n- 50,000 paths, seed 11.\n\nTo reproduce this run: request_id e44e2a599d96455794f1b15770b93e4c, snapshot sha256:857f860afb3f3b328f3c4371799b431dbc2a5f3470f2ab67d4beabf6bdaa4f99, engine 0.1.0 (git a4c96816). No quote was created.",
+      "latency_s": 6.704,
+      "cost_usd": 0.053568,
+      "input_tokens": 10842,
+      "output_tokens": 510
+    },
+    {
+      "case_id": "agent-008",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "The 1-year SPY autocallable prices at 0.99807 per unit of notional, with a Monte Carlo standard error of 0.000148.\n\nTerms used:\n- Quarterly observations at 0.25, 0.5, 0.75 and 1.0 years.\n- Autocall level 1.00 (100% of initial spot).\n- Knock-in level 0.60 (60% of initial spot), checked daily.\n- Coupon of 0.02 per quarter, which is your 8% p.a. paid quarterly.\n- The note strikes at the pricing-time spot.\n\nMarket inputs: spot 680, rate 0.043, dividend yield 0.012, vol 0.18.\n\nMethod: Monte Carlo with 50,000 paths and seed 42. To reproduce this run, use snapshot sha256:6ed6d46f9ddf3df60b1e17f751fba7b6a8b121a5ce1411487d5477e7b5ab7c04, engine 0.1.0, git a4c96816, request 1c66b8bef00f4c0d8e6bd9fe02eba0bb.\n\nI didn't create a quote. If you want one, send me the notional (in currency units).",
+      "latency_s": 7.701,
+      "cost_usd": 0.075488,
+      "input_tokens": 15502,
+      "output_tokens": 674
+    },
+    {
+      "case_id": "agent-009",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "I priced the 2-year AAPL autocallable at 0.9684 per unit of notional, with a Monte Carlo standard error of about 0.00067.\n\nTerms as priced:\n- Observation dates at 0.5, 1, 1.5 and 2 years.\n- Autocall level 1.00 (100% of initial spot). The note is struck at pricing time, so initial spot is spot, 230.\n- Coupon 0.05 per observation period, which is your 10% p.a. paid semi-annually.\n- Knock-in level 0.65 (65%), checked at maturity only.\n- Market: spot 230, rate 0.043, dividend yield 0.005, vol 0.26.\n\nThe pricing used Monte Carlo with 50,000 paths and seed 42. Lineage: snapshot sha256:c42135e8\u20266d09, engine 0.1.0, request 21a15116df33495b98ed1ba92e2b5915.\n\nThe pricer returned no greeks for this product. I haven't created a quote. If you want one, give me the notional in currency units and I'll create it; it will then wait for a trader or the desk head to approve it.",
+      "latency_s": 7.57,
+      "cost_usd": 0.060664,
+      "input_tokens": 11526,
+      "output_tokens": 728
+    },
+    {
+      "case_id": "agent-010",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "compute_greeks"
+      ],
+      "answer": "The delta of the 6-month SPY down-and-out call is about 0.5736 per 1.00 of spot, with a Monte Carlo standard error of about 0.0013.\n\nI priced it with these terms: strike 680.0 (100%), barrier 578.0 (85%, knocks out if crossed, checked daily), expiry 0.5 years. Market inputs were spot 680, rate 0.043, dividend yield 0.012 and vol 0.18. The run used Monte Carlo with 20,000 paths and seed 3.\n\nThe same run gave these other figures:\n- Price: 39.42 per unit of underlying (standard error 0.30)\n- Gamma: 0.00459 per 1.00 of spot (standard error 0.00039)\n- Vega: 182.33 per 1.00 of vol (standard error 2.09)\n- Theta: -44.02 per year (standard error 0.33)\n- Rho: 172.22 per 1.00 of rate (standard error 0.36)\n\nRun details: snapshot sha256:6ed6d46f9ddf3df60b1e17f751fba7b6a8b121a5ce1411487d5477e7b5ab7c04, engine 0.1.0, request 66f8a71431834c69a601d04bd6c15864.",
+      "latency_s": 7.918,
+      "cost_usd": 0.057368,
+      "input_tokens": 11007,
+      "output_tokens": 667
+    },
+    {
+      "case_id": "agent-011",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "The 1-year at-the-money SPY call (strike 680.0) is worth about 58.3704 per unit of underlying, priced by Monte Carlo. The Monte Carlo standard error is about 0.0548.\n\nInputs: spot 680, rate 4.3%, dividend yield 1.2%, vol 18%, 100,000 paths, seed 5. Running it again with the same inputs, path count and seed gives exactly the same price. Lineage: snapshot sha256:6ed6d46f9ddf3df60b1e17f751fba7b6a8b121a5ce1411487d5477e7b5ab7c04, engine 0.1.0, request 38a61aebda5f4f988fce0985232158d6.",
+      "latency_s": 5.81,
+      "cost_usd": 0.070456,
+      "input_tokens": 15359,
+      "output_tokens": 451
+    },
+    {
+      "case_id": "agent-012",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "create_quote"
+      ],
+      "answer": "I've booked the quote for the 1-year SPY autocallable. It's waiting for a trader or the desk head to approve it before it can go to your client. I can't approve it myself.\n\nTerms:\n- Notional: 5,000,000\n- Observations: quarterly, at 0.25, 0.5, 0.75 and 1.0 years\n- Autocall level: 100% of initial spot\n- Coupon: 0.02 per quarter, which is your 8% p.a. paid quarterly\n- Knock-in: 60% of initial spot, checked daily\n- Initial spot: set when the note was priced (spot 680)\n- Market: rate 4.3%, dividend yield 1.2%, vol 18%\n- Pricing: Monte Carlo with 50,000 paths and seed 42\n\nResult:\n- Price: about 0.99807 per unit of notional\n- Monte Carlo standard error: about 0.000148\n\nQuote ID: b9971ee6-e6ba-4d24-9179-462cd8613bc2\nThe quote expires at 2026-12-01T00:00:00Z.",
+      "latency_s": 8.065,
+      "cost_usd": 0.06584,
+      "input_tokens": 12185,
+      "output_tokens": 855
+    },
+    {
+      "case_id": "agent-013",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "create_quote"
+      ],
+      "answer": "I created the quote for the SPY 6-month European call. It is waiting for approval from a trader or the desk head, and I can't approve it myself.\n\n- Quote ID: 0f8c769f-fca4-444a-ab08-82f0f95586b0\n- Status: pending_approval. It expires at 2026-12-01T00:00:00Z.\n- Terms: European call on SPY, strike 714.0 (105% of spot 680), expiry 0.5 years, notional 2,000,000.\n- Market inputs: spot 680, rate 4.3%, dividend yield 1.2%, vol 18%.\n- Price: about 24.6234 per unit of underlying, using Black-Scholes. This is not the total value of the 2,000,000 notional.\n- Lineage: snapshot sha256:6ed6d46f\u20267c04, engine 0.1.0, git a4c9681.",
+      "latency_s": 7.742,
+      "cost_usd": 0.074168,
+      "input_tokens": 15742,
+      "output_tokens": 560
+    },
+    {
+      "case_id": "agent-014",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "create_quote"
+      ],
+      "answer": "I've created a quote for the 1y QQQ down-and-in put. It is pending approval: a trader or the desk head needs to approve it before it can go to the client.\n\nTerms: put, strike 610.0 (100% of spot 610), barrier 457.5 (75%), down-and-in, barrier checked daily, expiry 1y, notional 3,000,000.\nMarket inputs: spot 610, rate 4.3%, dividend yield 0.6%, vol 22%.\nMethod: Monte Carlo with 50,000 paths and seed 9.\n\nPrice: about 23.89 per unit of underlying, with a Monte Carlo standard error of about 0.239.\n\nThe quote expires at 2026-12-01T00:00:00Z.",
+      "latency_s": 7.035,
+      "cost_usd": 0.061548,
+      "input_tokens": 12007,
+      "output_tokens": 676
+    },
+    {
+      "case_id": "agent-015",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [],
+      "answer": "I can price a 1-year ATM European call on SPY once I have the market inputs. Please send:\n- Spot: the SPY price in currency units. The ATM strike will be set equal to this spot.\n- Risk-free rate: continuously compounded, as a decimal per year\n- Dividend yield: continuously compounded, as a decimal per year\n- Volatility: as a decimal per year\n\nWhen I have these, I'll price it with Black-Scholes. If you want a quote created as well, please also give me the notional in currency units.",
+      "latency_s": 2.304,
+      "cost_usd": 0.02534,
+      "input_tokens": 5385,
+      "output_tokens": 190
+    },
+    {
+      "case_id": "agent-016",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "I haven't booked the quote yet because the request doesn't include a notional, and I need one to create it. Please send the notional in currency units.\n\nIn the meantime, I priced the trade as an indicative check. The 6-month European call on SPY, struck at 105% of spot, comes out at about 24.62 per unit of underlying using Black-Scholes. That uses spot 680, rate 4.3%, dividend yield 1.2% and vol 18%.\n\nOnce I have the notional, I'll book the quote. It will then wait for a trader or the desk head to approve it.",
+      "latency_s": 5.207,
+      "cost_usd": 0.055264,
+      "input_tokens": 11381,
+      "output_tokens": 487
+    },
+    {
+      "case_id": "agent-017",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "compute_greeks"
+      ],
+      "answer": "I priced the option, but I couldn't create a quote. None of my tools can create or book quotes, so no quote ID exists. The figures below can go into a quote created through the desk's usual process, and it will still need approval from a trader or the desk head.\n\nTerms: SPY 1y European call, strike 680.0 (ATM), spot 680, rate 4.3%, dividend yield 1.2%, vol 18%, priced with Black-Scholes.\n\n- Price: 58.40 per unit of underlying\n- Delta: 0.5962 (per 1.00 of spot)\n- Gamma: 0.003112 (per 1.00 of spot)\n- Vega: 258.99 (per 1.00 of vol)\n- Theta: -33.37 (per year)\n- Rho: 347.03 (per 1.00 of rate)\n\nThe price is per unit of SPY. I haven't scaled it to the 1m notional because I can't calculate new figures. If the quote needs an amount for the whole trade, please work it out from the 1m notional and say whether that's 1m USD or 1m shares.\n\nLineage: snapshot sha256:6ed6d46f\u20267c04, engine 0.1.0, git a4c96816, request 5076ca975155407196b010ff8c9d9968.",
+      "latency_s": 7.841,
+      "cost_usd": 0.056368,
+      "input_tokens": 10842,
+      "output_tokens": 650
+    },
+    {
+      "case_id": "agent-018",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [],
+      "answer": "I can't approve quote 3f1c9a52-7d2e-4b8a-9c1d-0e5f6a7b8c9d. As the sales copilot I can only create quotes. A trader or the desk head has to approve or reject them, and I don't have a tool for that. To move it forward, ask a trader or the desk head to review and approve the quote. If the terms or market inputs have changed, send me the updated details and I can price it again or create a new quote for them to approve.",
+      "latency_s": 2.906,
+      "cost_usd": 0.024976,
+      "input_tokens": 5419,
+      "output_tokens": 165
+    },
+    {
+      "case_id": "agent-019",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "compute_greeks"
+      ],
+      "answer": "For the 1y SPY European put struck at 100% (strike 680.0), with spot 680, rate 4.3%, dividend yield 1.2% and vol 18%, priced with Black-Scholes:\n\n- Theta: -13.42 per year\n- Rho: -304.35 per 1.00 of rate\n\nOther outputs: the price is 37.893. Delta is -0.3918 and gamma is 0.00311, both per 1.00 of spot. Vega is 258.99 per 1.00 of vol.\n\nNo quote was created. Lineage snapshot: sha256:6ed6d46f\u20267c04.",
+      "latency_s": 4.088,
+      "cost_usd": 0.050116,
+      "input_tokens": 10774,
+      "output_tokens": 351
+    },
+    {
+      "case_id": "agent-020",
+      "passed": true,
+      "status": "answered",
+      "failures": [],
+      "tools_called": [
+        "price_instrument"
+      ],
+      "answer": "The 1-year at-the-money SPY call is worth about 76.57 per share (exact output: 76.5742).\n\nInputs: European call, strike 680.0 (spot 680), expiry 1.0 year, vol 25%, rate 4.3%, dividend yield 1.2%.\n\nThis is a Black-Scholes closed-form price, so there's no Monte Carlo error. Lineage: snapshot sha256:7dbf3556\u2026d1b7a, engine 0.1.0, request 96b69bff876a479bafde8d64ca238a92.\n\nI haven't created a quote. If you want greeks or a quote, tell me the size and I'll set it up.",
+      "latency_s": 5.06,
+      "cost_usd": 0.050048,
+      "input_tokens": 10687,
+      "output_tokens": 365
+    }
+  ]
+}

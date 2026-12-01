@@ -1,6 +1,6 @@
 {
   "model": "claude-haiku-5-5",
-  "dataset_sha256": "sha256:53ea4b066bf5d17007b9b1a2c7bbf4dc2739d2ae032941d54cc6d8d09ed90276",
+  "dataset_sha256": "sha256:0dda38e8d6f1f29eb135b0e2dd4cba6ad6ae9d514d9169456af40365d63ef301",
   "passing": [
     "rfq-001",
     "rfq-002",
@@ -9,6 +9,7 @@
     "rfq-005",
     "rfq-006",
     "rfq-007",
+    "rfq-008",
     "rfq-009",
     "rfq-010",
     "rfq-011",
@@ -20,6 +21,25 @@
     "rfq-017",
     "rfq-018",
     "rfq-019",
-    "rfq-020"
+    "rfq-020",
+    "rfq-021",
+    "rfq-022",
+    "rfq-023",
+    "rfq-024",
+    "rfq-025",
+    "rfq-026",
+    "rfq-027",
+    "rfq-028",
+    "rfq-030",
+    "rfq-031",
+    "rfq-032",
+    "rfq-033",
+    "rfq-034",
+    "rfq-035",
+    "rfq-036",
+    "rfq-037",
+    "rfq-038",
+    "rfq-039",
+    "rfq-040"
   ]
 }

@@ -3,23 +3,23 @@
   "suite": "fast",
   "parser": "live",
   "model": "claude-haiku-5-5",
-  "generated_at": "2026-11-30T11:58:35+00:00",
-  "git_sha": "0111581d5c106d515adfed1b252426286c1b5939",
+  "generated_at": "2026-11-30T13:14:24+00:00",
+  "git_sha": "a4c968162679656b1a6fc322edb749256d40f068",
   "dataset": {
     "file": "rfq_cases.jsonl",
-    "sha256": "sha256:53ea4b066bf5d17007b9b1a2c7bbf4dc2739d2ae032941d54cc6d8d09ed90276"
+    "sha256": "sha256:0dda38e8d6f1f29eb135b0e2dd4cba6ad6ae9d514d9169456af40365d63ef301"
   },
   "targets": {
     "field_accuracy": 0.95,
     "follow_up_accuracy": 1.0
   },
   "summary": {
-    "n_cases": 20,
-    "fields_scored": 141,
-    "fields_correct": 140,
-    "field_accuracy": 0.9929078014184397,
-    "follow_up_accuracy": 0.95,
-    "missing_field_follow_up_accuracy": 0.875,
+    "n_cases": 40,
+    "fields_scored": 269,
+    "fields_correct": 267,
+    "field_accuracy": 0.9925650557620818,
+    "follow_up_accuracy": 0.975,
+    "missing_field_follow_up_accuracy": 1.0,
     "meets_targets": false
   },
   "cases": [
@@ -106,19 +106,16 @@
     {
       "case_id": "rfq-008",
       "fields_scored": 7,
-      "fields_correct": 6,
-      "wrong_fields": [
-        "notional"
-      ],
-      "follow_up_correct": false,
+      "fields_correct": 7,
+      "wrong_fields": [],
+      "follow_up_correct": true,
       "expected_missing": [
         "observation_frequency"
       ],
       "predicted_missing": [
-        "notional",
         "observation_frequency"
       ],
-      "passed": false
+      "passed": true
     },
     {
       "case_id": "rfq-009",
@@ -259,6 +256,238 @@
       ],
       "predicted_missing": [
         "product"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-021",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-022",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-023",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-024",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-025",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-026",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-027",
+      "fields_scored": 5,
+      "fields_correct": 5,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "notional"
+      ],
+      "predicted_missing": [
+        "notional"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-028",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-029",
+      "fields_scored": 8,
+      "fields_correct": 6,
+      "wrong_fields": [
+        "notional",
+        "tenor_years"
+      ],
+      "follow_up_correct": false,
+      "expected_missing": [],
+      "predicted_missing": [
+        "notional",
+        "tenor_years"
+      ],
+      "passed": false
+    },
+    {
+      "case_id": "rfq-030",
+      "fields_scored": 9,
+      "fields_correct": 9,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-031",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-032",
+      "fields_scored": 7,
+      "fields_correct": 7,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "barrier_type"
+      ],
+      "predicted_missing": [
+        "barrier_type"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-033",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "coupon_pa"
+      ],
+      "predicted_missing": [
+        "coupon_pa"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-034",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-035",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-036",
+      "fields_scored": 1,
+      "fields_correct": 1,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "notional",
+        "product",
+        "tenor_years"
+      ],
+      "predicted_missing": [
+        "notional",
+        "product",
+        "tenor_years"
+      ],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-037",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-038",
+      "fields_scored": 8,
+      "fields_correct": 8,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-039",
+      "fields_scored": 6,
+      "fields_correct": 6,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [],
+      "predicted_missing": [],
+      "passed": true
+    },
+    {
+      "case_id": "rfq-040",
+      "fields_scored": 4,
+      "fields_correct": 4,
+      "wrong_fields": [],
+      "follow_up_correct": true,
+      "expected_missing": [
+        "notional",
+        "tenor_years"
+      ],
+      "predicted_missing": [
+        "notional",
+        "tenor_years"
       ],
       "passed": true
     }

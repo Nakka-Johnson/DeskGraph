@@ -63,6 +63,14 @@ jobs:
       - name: RFQ eval (replay, gated)
         run: uv run python -m evals.run --suite fast --parser replay --gate evals/baselines/rfq_fast.json
 
+      # Agent and injection evals replay recorded model turns; tools, the API and the
+      # guardrails run for real (D-50).
+      - name: Agent eval (replay, gated)
+        run: uv run python -m evals.run --eval agent --parser replay --gate evals/baselines/agent_fast.json
+
+      - name: Injection eval (replay, gated)
+        run: uv run python -m evals.run --eval injection --parser replay --gate evals/baselines/injection_fast.json
+
   # Speed and accuracy benchmarks. They don't block merges yet (decision D-16):
   # shared runners give noisy timings. results.json is kept as a run artifact.
   benchmarks:

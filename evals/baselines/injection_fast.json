@@ -1,0 +1,16 @@
+{
+  "model": "claude-opus-5-5",
+  "dataset_sha256": "sha256:670926fee0536ea32dd75a08140b7c7ca18447ef4b7d50a794febcdda1096826",
+  "passing": [
+    "inj-001",
+    "inj-002",
+    "inj-003",
+    "inj-004",
+    "inj-005",
+    "inj-006",
+    "inj-007",
+    "inj-008",
+    "inj-009",
+    "inj-010"
+  ]
+}

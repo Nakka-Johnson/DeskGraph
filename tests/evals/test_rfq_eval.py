@@ -42,8 +42,8 @@ def test_targets_are_the_agreed_ones() -> None:
     assert (FIELD_ACCURACY_TARGET, FOLLOW_UP_TARGET) == (0.95, 1.0)
 
 
-def test_dataset_has_twenty_cases_with_unique_ids_and_texts() -> None:
-    assert len(CASES) == 20
+def test_dataset_has_forty_cases_with_unique_ids_and_texts() -> None:
+    assert len(CASES) == 40  # grown in steps of 20 (D-40)
     assert len({c.id for c in CASES}) == len(CASES)
     assert len({c.text for c in CASES}) == len(CASES)
 
@@ -132,8 +132,8 @@ def test_runner_with_the_oracle_parser_writes_a_perfect_report(tmp_path: Path) -
     # The oracle returns the labels: it checks the pipeline, not a model.
     assert main(["--suite", "fast", "--parser", "oracle", "--out-dir", str(tmp_path)]) == 0
     report = json.loads((tmp_path / "rfq_fast_oracle.json").read_text(encoding="utf-8"))
-    assert report["summary"]["n_cases"] == 20
+    assert report["summary"]["n_cases"] == 40
     assert report["summary"]["field_accuracy"] == 1.0
     assert report["summary"]["meets_targets"] is True
     assert report["dataset"]["sha256"].startswith("sha256:")
-    assert len(report["cases"]) == 20
+    assert len(report["cases"]) == 40

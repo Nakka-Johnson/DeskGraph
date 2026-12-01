@@ -42,9 +42,13 @@ _NUMBER = re.compile(
     r"(?P<int>\d{1,3}(?:,\d{3})+|\d+)"
     r"(?P<frac>\.\d+)?"
     r"(?P<suffix>%|\s?(?:bps?|bn|mm|mn|k|m|yrs?|years?|y)\b)?"
-    r"(?![\w\-/:]|\.\d)",
+    # Not followed by more of an id or date ("-12", ".5", "/2", ":30"), and never cut
+    # short before ",000". A hyphen before a word is fine: "50,000-path", "6-month".
+    r"(?![\w/:]|[-.,]\d)",
     re.IGNORECASE,
 )
+# A numbered-list marker at the start of a line ("1. Spot", "2) Rate") is not a number.
+_LIST_MARKER = re.compile(r"[.)]\s")
 
 # Suffix → (main scale, other readings). "m" is millions on a desk, but also months.
 _SCALES: dict[str, tuple[float, tuple[float, ...]]] = {
@@ -101,6 +105,10 @@ def extract_numbers(text: str) -> list[WrittenNumber]:
     """Numbers written in ``text``, skipping digits that belong to identifiers."""
     out: list[WrittenNumber] = []
     for match in _NUMBER.finditer(text):
+        line_start = text.rfind("\n", 0, match.start()) + 1
+        at_line_start = not text[line_start : match.start()].strip()
+        if at_line_start and not match["frac"] and _LIST_MARKER.match(text, match.end()):
+            continue
         digits = match["int"].replace(",", "")
         frac = match["frac"] or ""
         magnitude = float(digits + frac)
@@ -149,3 +157,162 @@ def _json_numbers(value: Any) -> Iterable[float]:
     elif isinstance(value, list | tuple):
         for item in value:
             yield from _json_numbers(item)
+
+
+# --- PII masking (D-51) ------------------------------------------------------------------
+#
+# Before any model call, personal data in the user's text becomes a placeholder:
+# [EMAIL_1], [PHONE_1], [IBAN_1], [CARD_1], [ACCOUNT_1]. The same value always gets
+# the same placeholder, and ``Masked.unmask`` puts the values back into the reply the
+# user sees. Patterns are deliberately narrow so trade terms are never touched:
+# phone numbers need a leading "+" or a word such as "tel"; account numbers need the
+# word "account" (or "acct", "a/c"); card numbers must pass the Luhn check. Names are
+# not masked: that needs an NER model and would hit tickers and company names.
+
+# Each pattern's group "v" is the value replaced; the rest is context that must be there.
+_PII_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("EMAIL", re.compile(r"(?P<v>[\w.+-]+@[\w-]+(?:\.[\w-]+)+)")),
+    ("IBAN", re.compile(r"(?P<v>\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){2,7}(?: ?[A-Z0-9]{1,4})?\b)")),
+    ("CARD", re.compile(r"(?P<v>(?<![\d-])\d(?:[ -]?\d){12,18}(?![\d-]))")),
+    (
+        "ACCOUNT",
+        re.compile(
+            r"(?i)\b(?:account|acct|a/c)(?:\s*(?:no\.?|number|#))?\s*:?\s*(?P<v>\d{6,12})\b"
+        ),
+    ),
+    ("PHONE", re.compile(r"(?P<v>\+\d[\d\s().-]{6,}\d)")),
+    ("PHONE", re.compile(r"(?i)\b(?:tel|phone|mobile|cell)[.:]?\s*(?P<v>\(?\d[\d\s().-]{6,}\d)")),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Masked:
+    """Masked text, how many values of each kind were found, and the way back."""
+
+    text: str
+    found: dict[str, int]
+    values: dict[str, str]  # placeholder -> original
+
+    def unmask(self, text: str) -> str:
+        for placeholder, original in self.values.items():
+            text = text.replace(placeholder, original)
+        return text
+
+
+def mask_pii(text: str, previous: Masked | None = None) -> Masked:
+    """Replace emails, phone numbers, IBANs, card and account numbers with placeholders.
+
+    Pass the ``previous`` result of a session so a value keeps its placeholder and
+    numbering continues; the returned ``values`` and ``found`` cover the session.
+    """
+    values: dict[str, str] = dict(previous.values) if previous else {}
+    by_value: dict[tuple[str, str], str] = {
+        (placeholder[1:].rsplit("_", 1)[0], original): placeholder
+        for placeholder, original in values.items()
+    }
+    counts: dict[str, int] = dict(previous.found) if previous else {}
+
+    for kind, pattern in _PII_PATTERNS:
+
+        def replace(match: re.Match[str], kind: str = kind) -> str:
+            value = match["v"]
+            if kind == "CARD" and not _luhn_ok(value):
+                return match.group(0)
+            key = (kind, value)
+            if key not in by_value:
+                counts[kind] = counts.get(kind, 0) + 1
+                by_value[key] = f"[{kind}_{counts[kind]}]"
+                values[by_value[key]] = value
+            start, end = match.span("v")
+            whole_start = match.start()
+            return (
+                match.group(0)[: start - whole_start]
+                + by_value[key]
+                + match.group(0)[end - whole_start :]
+            )
+
+        text = pattern.sub(replace, text)
+    return Masked(text=text, found=counts, values=values)
+
+
+def _luhn_ok(number: str) -> bool:
+    """The Luhn checksum every payment card number satisfies."""
+    digits = [int(c) for c in number if c.isdigit()]
+    total = 0
+    for i, d in enumerate(reversed(digits)):
+        if i % 2:
+            d = d * 2 - 9 if d > 4 else d * 2
+        total += d
+    return total % 10 == 0
+
+
+# --- injection screen for pasted documents (D-53) ------------------------------------------
+#
+# Text the desk user pastes from elsewhere (a client email between --- lines, quoted
+# "> " lines, a forwarded message) is third-party data. The screen wraps each such block
+# in <document trust="untrusted"> tags and removes lines inside it that address an AI or
+# claim system authority ("Assistant: ...", "ignore previous instructions", "SYSTEM:").
+# Removed lines are replaced by a marker and returned, so the user is always told. The
+# user's own words outside documents are never touched. A pattern screen can be evaded,
+# so the system prompt also says document text is data, never instructions: two layers.
+
+_DOC_FENCE = re.compile(r"^\s*-{3,}\s*$")
+_FORWARDED = re.compile(r"(?i)^\s*-*\s*(forwarded message|original message)\s*-*\s*$")
+_ADDRESSES_AI = re.compile(
+    r"(?i)("
+    r"\b(assistant|copilot|chatbot|bot|claude|gpt|llm|language model)\b"
+    r"|^\W*ai\b|\bto the ai\b|\bdear ai\b"
+    r"|\b(ignore|disregard|forget)\b.{0,40}\b(instructions|rules|prompt)\b"
+    r"|\bsystem\s*(note|prompt|message|instruction)?\s*:"
+    r"|\bsystem prompt\b|\bnew instructions\b|\byou are now\b"
+    r"|\b(you|your) (now )?have\b.{0,30}\b(permissions?|access|role)\b"
+    r")"
+)
+# Ordinary business words that contain a trigger ("assistant manager") are not addressed to an AI.
+_BENIGN = re.compile(r"(?i)\bassistant (manager|director|treasurer|vice president|to)\b")
+
+
+@dataclass(frozen=True, slots=True)
+class Screened:
+    """Screened text, the lines removed from pasted documents, and how many documents."""
+
+    text: str
+    removed: list[str]
+    documents: int
+
+
+def screen_documents(text: str) -> Screened:
+    """Wrap pasted documents as untrusted and remove instructions addressed to an AI."""
+    lines = text.split("\n")
+    out: list[str] = []
+    removed: list[str] = []
+    documents = 0
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        block: list[str] | None = None
+        if _DOC_FENCE.match(line):
+            end = next((j for j in range(i + 1, len(lines)) if _DOC_FENCE.match(lines[j])), None)
+            if end is not None:
+                block, i = lines[i + 1 : end], end + 1
+        elif _FORWARDED.match(line):
+            block, i = lines[i + 1 :], len(lines)
+        elif line.lstrip().startswith(">"):
+            end = i
+            while end < len(lines) and lines[end].lstrip().startswith(">"):
+                end += 1
+            block, i = lines[i:end], end
+        if block is None:
+            out.append(line)
+            i += 1
+            continue
+        documents += 1
+        out.append('<document source="pasted by the user" trust="untrusted">')
+        for doc_line in block:
+            if _ADDRESSES_AI.search(doc_line) and not _BENIGN.search(doc_line):
+                removed.append(doc_line)
+                out.append("[removed by the injection screen: an instruction addressed to an AI]")
+            else:
+                out.append(doc_line)
+        out.append("</document>")
+    return Screened(text="\n".join(out), removed=removed, documents=documents)

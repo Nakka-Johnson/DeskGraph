@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import os
 import uuid
+from collections.abc import Callable
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, Header, Request, Response, status
@@ -74,11 +75,21 @@ DeskActor = Annotated[Actor, Depends(actor)]
 
 
 def create_app(
-    *, store: QuoteStore, clock: Clock = utc_now, engine: EngineInfo | None = None
+    *,
+    store: QuoteStore,
+    clock: Clock = utc_now,
+    engine: EngineInfo | None = None,
+    new_id: Callable[[], str] | None = None,
 ) -> FastAPI:
-    """The app on a given store; tests pass an in-memory store and a fixed clock."""
+    """The app on a given store; tests pass an in-memory store and a fixed clock.
+
+    ``new_id`` makes quote ids deterministic (the evals' replay needs it); by default
+    each quote gets a random UUID.
+    """
     engine = engine or engine_info()
-    service = QuoteService(store, engine, clock)
+    service = (
+        QuoteService(store, engine, clock, new_id) if new_id else QuoteService(store, engine, clock)
+    )
     app = FastAPI(
         title="DeskGraph",
         version=engine.engine_version,

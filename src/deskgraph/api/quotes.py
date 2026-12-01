@@ -27,6 +27,7 @@ import hashlib
 import json
 import threading
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from enum import StrEnum
@@ -241,10 +242,17 @@ def not_pending_message(quote_id: str, status: QuoteStatus) -> str:
 class QuoteService:
     """The lifecycle rules on top of a ``QuoteStore``."""
 
-    def __init__(self, store: QuoteStore, engine: EngineInfo, clock: Clock) -> None:
+    def __init__(
+        self,
+        store: QuoteStore,
+        engine: EngineInfo,
+        clock: Clock,
+        new_id: Callable[[], str] = lambda: str(uuid.uuid4()),
+    ) -> None:
         self._store = store
         self._engine = engine
         self._clock = clock
+        self._new_id = new_id
 
     def create(
         self, request: QuoteRequest, actor: Actor, idempotency_key: str, request_id: str
@@ -260,7 +268,7 @@ class QuoteService:
         now = self._clock()
         priced = price(request)
         quote = Quote(
-            id=str(uuid.uuid4()),
+            id=self._new_id(),
             status=QuoteStatus.PENDING_APPROVAL,
             idempotency_key=idempotency_key,
             request_sha256=digest,

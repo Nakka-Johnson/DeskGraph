@@ -258,3 +258,19 @@ def test_audit_events_carry_actor_entity_payload_and_request_id(
     assert event.payload["price"] == quote["result"]["price"]
     assert event.payload["idempotency_key"] == "k"
     assert quote["lineage"]["request_id"] == "req-7"
+
+
+def test_quote_ids_can_come_from_a_given_generator(store: QuoteStore, clock: FakeClock) -> None:
+    """Evals make ids deterministic so recorded answers replay against the same quotes."""
+    from deskgraph.api.app import create_app
+    from tests.api.conftest import ENGINE
+
+    ids = iter(["00000000-0000-4000-8000-000000000001", "00000000-0000-4000-8000-000000000002"])
+    app = create_app(store=store, clock=clock, engine=ENGINE, new_id=lambda: next(ids))
+    with TestClient(app) as client:
+        first = create(client, key="a").json()["id"]
+        second = create(client, key="b").json()["id"]
+    assert (first, second) == (
+        "00000000-0000-4000-8000-000000000001",
+        "00000000-0000-4000-8000-000000000002",
+    )
