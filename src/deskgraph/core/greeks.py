@@ -80,8 +80,8 @@ def bump_greeks(instrument: Instrument, market: MarketInputs, config: MCConfig) 
     rate_up = samples(m=replace(market, rate=market.rate + RATE_BUMP))
     rate_down = samples(m=replace(market, rate=market.rate - RATE_BUMP))
 
-    tau = min(TIME_BUMP, 0.5 * _first_date(inst))
-    aged = samples(i=_age(inst, tau))
+    tau = min(TIME_BUMP, 0.5 * first_date(inst))
+    aged = samples(i=age(inst, tau))
 
     per_sample = {
         "delta": (spot_up - spot_down) / (2 * h),
@@ -104,7 +104,7 @@ def _pin_initial_spot(instrument: Instrument, market: MarketInputs) -> Instrumen
     return instrument
 
 
-def _first_date(instrument: Instrument) -> float:
+def first_date(instrument: Instrument) -> float:
     """Years to the first date the payoff depends on (an observation or expiry)."""
     match instrument:
         case European() | Barrier():
@@ -115,7 +115,7 @@ def _first_date(instrument: Instrument) -> float:
             assert_never(instrument)
 
 
-def _age(instrument: Instrument, tau: float) -> Instrument:
+def age(instrument: Instrument, tau: float) -> Instrument:
     """The same contract ``tau`` years later: every date is ``tau`` years closer."""
     match instrument:
         case European() | Barrier():

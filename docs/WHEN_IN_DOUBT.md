@@ -145,6 +145,9 @@ code, in one change.
 | Theta | Per year (÷365 for "per calendar day") |
 | Rho | Per 1.00 change in rate (×0.0001 for "per bp") |
 | Bump sizes | Spot 1% relative, vol 1 point, rate 1 bp, time 1 day; time and vol bumps shrink to half the time to the first date ahead and half the vol when smaller (D-41) |
+| Scenario shocks | Spot relative (0.05 = up 5%); vol a parallel shift in decimal vol (−0.05 = five points down), floored at one vol point; vols sticky strike (D-74) |
+| Ladders and grids | Desk units: delta in units of underlying, vega per vol point, theta per calendar day, rho per bp; P&L in currency (D-75) |
+| Position quantity | Vanillas and barriers: signed units of underlying (100 per listed contract); autocallables: signed notional in currency (D-72) |
 | `snapshot_id` | `sha256:<hex>` of the canonical serialisation of the inputs |
 
 Every docstring that returns one of these states its unit.

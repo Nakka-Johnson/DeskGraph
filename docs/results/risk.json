@@ -1,0 +1,261 @@
+{
+ "trade_date": "2026-11-25",
+ "snapshot_id": "sha256:45b3aa35c015ae5503869381f15d9dc237c54c78a0ab074852d593dd72f4c96d",
+ "spot": 716.7,
+ "book": {
+  "seed": 2026,
+  "positions": 1000,
+  "vanillas": 950,
+  "barriers": 35,
+  "autocallables": 15
+ },
+ "monte_carlo": {
+  "n_paths": 10000,
+  "base_seed": 0
+ },
+ "value": -94082202.94,
+ "ladder_by_expiry": [
+  {
+   "bucket": "≤1M",
+   "positions": 297,
+   "value": -214169.33,
+   "delta": 18855.44,
+   "gamma": 65.2161,
+   "vega_per_point": -7676.59,
+   "theta_per_day": -5784.76,
+   "rho_per_bp": 77.09
+  },
+  {
+   "bucket": "1M-3M",
+   "positions": 177,
+   "value": -616362.37,
+   "delta": 9213.45,
+   "gamma": 44.9695,
+   "vega_per_point": -2599.26,
+   "theta_per_day": -1199.98,
+   "rho_per_bp": 108.09
+  },
+  {
+   "bucket": "3M-6M",
+   "positions": 185,
+   "value": -465433.14,
+   "delta": -9056.0,
+   "gamma": -3.8777,
+   "vega_per_point": 14499.49,
+   "theta_per_day": 1282.36,
+   "rho_per_bp": -124.7
+  },
+  {
+   "bucket": "6M-1Y",
+   "positions": 125,
+   "value": -52645571.01,
+   "delta": 19431.31,
+   "gamma": 320.8626,
+   "vega_per_point": 228848.95,
+   "theta_per_day": -15562.59,
+   "rho_per_bp": 3607.71
+  },
+  {
+   "bucket": "1Y-2Y",
+   "positions": 127,
+   "value": -2205143.78,
+   "delta": -16198.11,
+   "gamma": -63.2359,
+   "vega_per_point": -86260.78,
+   "theta_per_day": 2901.39,
+   "rho_per_bp": -915.54
+  },
+  {
+   "bucket": ">2Y",
+   "positions": 89,
+   "value": -37935523.3,
+   "delta": -16463.22,
+   "gamma": -0.7665,
+   "vega_per_point": 223746.44,
+   "theta_per_day": -18487.61,
+   "rho_per_bp": 1641.3
+  },
+  {
+   "bucket": "total",
+   "positions": 1000,
+   "value": -94082202.94,
+   "delta": 5782.88,
+   "gamma": 363.1681,
+   "vega_per_point": 370558.25,
+   "theta_per_day": -36851.18,
+   "rho_per_bp": 4393.94
+  }
+ ],
+ "ladder_by_strike": [
+  {
+   "bucket": "<80%",
+   "positions": 6,
+   "value": -33478.05,
+   "delta": 249.92,
+   "gamma": -1.7671,
+   "vega_per_point": -3505.06,
+   "theta_per_day": 80.06,
+   "rho_per_bp": 26.75
+  },
+  {
+   "bucket": "80-90%",
+   "positions": 39,
+   "value": -389577.17,
+   "delta": -10480.92,
+   "gamma": 36.2526,
+   "vega_per_point": 39774.59,
+   "theta_per_day": -1241.33,
+   "rho_per_bp": -666.61
+  },
+  {
+   "bucket": "90-97.5%",
+   "positions": 202,
+   "value": 311104.84,
+   "delta": 171.96,
+   "gamma": 52.1506,
+   "vega_per_point": 5934.5,
+   "theta_per_day": -6267.23,
+   "rho_per_bp": 705.99
+  },
+  {
+   "bucket": "97.5-102.5%",
+   "positions": 382,
+   "value": -93207943.31,
+   "delta": -4146.95,
+   "gamma": 33.9303,
+   "vega_per_point": 301422.65,
+   "theta_per_day": -22552.28,
+   "rho_per_bp": 3694.26
+  },
+  {
+   "bucket": "102.5-110%",
+   "positions": 242,
+   "value": 415989.85,
+   "delta": 11855.23,
+   "gamma": 215.3126,
+   "vega_per_point": 15617.37,
+   "theta_per_day": -5758.08,
+   "rho_per_bp": 6.89
+  },
+  {
+   "bucket": "110-120%",
+   "positions": 88,
+   "value": 623069.91,
+   "delta": 50.44,
+   "gamma": 31.9866,
+   "vega_per_point": 31524.43,
+   "theta_per_day": -449.53,
+   "rho_per_bp": -149.11
+  },
+  {
+   "bucket": ">120%",
+   "positions": 41,
+   "value": -1801369.0,
+   "delta": 8083.2,
+   "gamma": -4.6974,
+   "vega_per_point": -20210.23,
+   "theta_per_day": -662.79,
+   "rho_per_bp": 775.77
+  },
+  {
+   "bucket": "total",
+   "positions": 1000,
+   "value": -94082202.94,
+   "delta": 5782.88,
+   "gamma": 363.1681,
+   "vega_per_point": 370558.25,
+   "theta_per_day": -36851.18,
+   "rho_per_bp": 4393.94
+  }
+ ],
+ "grid": {
+  "spot_shocks": [
+   -0.2,
+   -0.15,
+   -0.1,
+   -0.05,
+   0.0,
+   0.05,
+   0.1,
+   0.15,
+   0.2
+  ],
+  "vol_shifts": [
+   -0.1,
+   -0.05,
+   0.0,
+   0.05,
+   0.1
+  ],
+  "pnl": [
+   [
+    -2581160.5,
+    930263.56,
+    4353710.11,
+    7195390.17,
+    9491037.88
+   ],
+   [
+    -3393729.63,
+    -881693.29,
+    2213406.46,
+    5042663.99,
+    7429271.98
+   ],
+   [
+    -3540560.79,
+    -1752527.84,
+    884695.03,
+    3507226.6,
+    5879699.48
+   ],
+   [
+    -3236373.9,
+    -1921142.0,
+    168389.98,
+    2458967.55,
+    4724826.16
+   ],
+   [
+    -2637373.6,
+    -1611152.93,
+    0.0,
+    1979393.59,
+    4085360.03
+   ],
+   [
+    -1438002.1,
+    -659274.6,
+    598605.72,
+    2277583.28,
+    4147415.92
+   ],
+   [
+    539135.0,
+    1043556.21,
+    1944844.62,
+    3291843.33,
+    4922034.35
+   ],
+   [
+    3031975.14,
+    3305456.89,
+    3921965.95,
+    4939698.19,
+    6270989.62
+   ],
+   [
+    5880474.94,
+    5929728.13,
+    6314997.06,
+    7045930.32,
+    8082063.83
+   ]
+  ]
+ },
+ "timings_seconds": {
+  "value_book": 20.92,
+  "greeks_all_positions": 10.1,
+  "spot_vol_grid": 66.79
+ }
+}

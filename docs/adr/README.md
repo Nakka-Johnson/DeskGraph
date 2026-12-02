@@ -26,6 +26,7 @@ Name each file `NNNN-short-title.md` and use the template at the end.
 | 0012 | Market data: Treasury curve, parity forwards, cleaning, content-hashed snapshots | D-58 to D-63 | To write |
 | 0013 | Volatility: SVI per expiry, arbitrage flagged, off-smile quotes | D-64 to D-67 | To write |
 | 0014 | Dependency graph: keyed nodes, recorded edges, scenarios; thread safety deferred | D-69 to D-71 | To write |
+| 0015 | Risk engine: synthetic book, greeks through graph bumps, sticky strike, ladders and grids | D-72 to D-75 | To write |
 
 ## Template
 

@@ -107,6 +107,46 @@ class MarketSnapshot:
             raise ValueError("slice expiries must be strictly increasing")
         object.__setattr__(self, "slices", slices)
 
+    def rate_at(self, t: float) -> float:
+        r"""Zero rate to time t (years), continuously compounded, decimal per year.
+
+        Interpolated from the slices' discount factors with −ln DF(t) = r(t)·t linear
+        in t between expiries, which keeps the forward rate flat between them; before
+        the first expiry and after the last the end slice's zero rate is kept flat.
+        """
+        return self._total(t, [s.rate * s.expiry_years for s in self._slices()]) / t
+
+    def forward_at(self, t: float) -> float:
+        r"""Forward for delivery at time t: F(t) = S·exp(c(t)), with c = ln(F/S).
+
+        The total carry c(t) is interpolated like −ln DF in ``rate_at``: linear in t
+        between expiries, flat carry rate c/t outside them. At an expiry it gives
+        that slice's parity forward exactly.
+        """
+        carry = self._total(t, [math.log(s.forward / self.spot) for s in self._slices()])
+        return self.spot * math.exp(carry)
+
+    def dividend_yield_at(self, t: float) -> float:
+        r"""Implied dividend yield to time t: q(t) = r(t) − ln(F(t)/S)/t, decimal per year."""
+        return self.rate_at(t) - math.log(self.forward_at(t) / self.spot) / t
+
+    def _slices(self) -> tuple[ExpirySlice, ...]:
+        if not self.slices:
+            raise ValueError("a snapshot with no slices has no term structure")
+        return self.slices
+
+    def _total(self, t: float, totals: list[float]) -> float:
+        """A quantity proportional to t, y(t) = rate·t, interpolated as described above."""
+        t = positive("t", t)
+        times = [s.expiry_years for s in self.slices]
+        if t <= times[0]:
+            return totals[0] * t / times[0]
+        if t >= times[-1]:
+            return totals[-1] * t / times[-1]
+        i = next(i for i, ti in enumerate(times) if ti >= t)
+        t1, t2, y1, y2 = times[i - 1], times[i], totals[i - 1], totals[i]
+        return y1 + (y2 - y1) * (t - t1) / (t2 - t1)
+
     @property
     def snapshot_id(self) -> str:
         """``"sha256:<64 hex chars>"`` of the canonical JSON form (see the module docstring)."""

@@ -25,3 +25,11 @@ def test_the_readme_vol_table_matches_the_committed_svi_results() -> None:
     results = json.loads(report.RESULTS.read_text(encoding="utf-8"))
     readme = report.README.read_text(encoding="utf-8")
     assert report.render(readme, report.vol_table(results)) == readme
+
+
+def test_the_readme_risk_tables_match_the_committed_risk_results() -> None:
+    """Fails when risk.json changes without re-running scripts/risk_report.py."""
+    report = load_script("risk_report")
+    results = json.loads(report.RESULTS.read_text(encoding="utf-8"))
+    readme = report.README.read_text(encoding="utf-8")
+    assert report.render(readme, report.risk_tables(results)) == readme
